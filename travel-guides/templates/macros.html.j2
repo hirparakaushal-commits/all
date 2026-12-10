@@ -1,16 +1,23 @@
-{# Reusable building blocks for every country guide. #}
+{# Building blocks for every country guide. Import "with context". #}
+{% import "illustrations.html.j2" as il %}
 
-{% macro chapter(num, title, promise, save=None, id=None) -%}
-<section class="chap" {% if id %}id="{{ id }}"{% endif %}>
-  <div class="num">Chapter {{ num }}</div>
-  <h2>{{ title }}</h2>
-  <p class="promise">{{ promise }}</p>
-  {% if save %}<div class="save">{{ save }}</div>{% endif %}
+{# One fixed phone page. Body goes in the caller block. #}
+{% macro page(id='', cls='') -%}
+<section class="page {{ cls }}"{% if id %} id="{{ id }}"{% endif %}>
+{{ caller() }}
+<div class="pf"><span>{{ brand.name|upper }} · {{ meta.country|upper }} PAISA-BACHAO GUIDE</span><span class="pn"></span></div>
 </section>
 {%- endmacro %}
 
-{% macro callout(kind, title) -%}
-<div class="co {{ kind }}"><div class="t">{% if kind == 'save' %}₹{% elif kind == 'warn' %}!{% elif kind == 'tip' %}i{% endif %} {{ title }}</div>{{ caller() }}</div>
+{# Yellow chapter band with illustration, title, promise and a savings sticker. #}
+{% macro band(num, title, promise, save=None, ill=None, cls='') -%}
+<div class="band {{ cls }}">
+  <span class="tag">Chapter {{ num }}</span>
+  <h2 class="h1">{{ title }}</h2>
+  <p class="promise">{{ promise }}</p>
+  {% if save %}<div class="save">{{ save }}</div>{% endif %}
+  {% if ill %}<div class="ill">{{ il.draw(ill, 150) }}</div>{% endif %}
+</div>
 {%- endmacro %}
 
 {% macro stat(value, label, cls='') -%}
@@ -21,9 +28,9 @@
 <div class="ph"><div class="de">{{ de }}</div><div class="say">say: {{ say }}</div><div class="en">{{ en }}</div></div>
 {%- endmacro %}
 
-{% macro src(text) -%}<p class="src">Source: {{ text }}</p>{%- endmacro %}
-
-{% macro scam(title, risk, what, fix) -%}
-<div class="scam"><h4><span>{{ title }}</span><span class="pill {{ 'r' if risk=='High' else 'a' if risk=='Medium' else 'g' }}">{{ risk }}</span></h4>
-<p class="small">{{ what }}</p><p class="small fix">Fix: {{ fix }}</p></div>
+{% macro trap(title, what, fix, risk='') -%}
+<div class="trap"><div class="t"><span>{{ title }}</span>{% if risk %}<span class="chip {{ 'k' if risk == 'High' else 'y' if risk == 'Medium' else '' }}">{{ risk }}</span>{% endif %}</div>
+{% if what %}<div class="w">{{ what }}</div>{% endif %}<div class="fix"><b>Fix:</b> {{ fix }}</div></div>
 {%- endmacro %}
+
+{% macro src(text) -%}<p class="src">Source: {{ text }}</p>{%- endmacro %}

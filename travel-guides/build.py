@@ -58,7 +58,8 @@ def make_env(country_dir: pathlib.Path, data: dict) -> Environment:
         return rupees(float(x_chf) * rate)
 
     env.filters.update(chf=chf, rupees=rupees, inr=inr, ig=indian_group)
-    env.globals.update(rate=rate, now=dt.date.today())
+    # asset: brand fonts, logo and pack shots, as a path relative to dist/
+    env.globals.update(rate=rate, now=dt.date.today(), asset=data["brand"]["asset"])
     return env
 
 
@@ -78,11 +79,8 @@ def build(slug: str, html_only: bool = False) -> pathlib.Path:
     import subprocess
 
     pdf_path = out_dir / f"{slug}-money-guide.pdf"
-    footer_text = f'{data["brand"]["name"]} · {data["meta"]["title"]} · {data["meta"]["edition"]}'
-    subprocess.run(
-        ["node", str(ROOT / "render_pdf.js"), str(html_path), str(pdf_path), footer_text],
-        check=True,
-    )
+    # Pages carry their own footer; render_pdf.js fails the build if any page overflows.
+    subprocess.run(["node", str(ROOT / "render_pdf.js"), str(html_path), str(pdf_path)], check=True)
     print(f"PDF   -> {pdf_path}")
     return pdf_path
 

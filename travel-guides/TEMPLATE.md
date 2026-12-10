@@ -1,6 +1,28 @@
 # Country Money Guide: the template
 
-Every country guide follows the same 17-chapter structure, the same research standard and the same QA pass. Switzerland (`countries/switzerland/`) is the reference build. To make a new country, copy that folder, then work through this file top to bottom.
+Every country guide follows the same 17-chapter structure, the same research standard, the same Surtiflavour design system and the same QA pass. Switzerland (`countries/switzerland/`) is the reference build. To make a new country, copy that folder, then work through this file top to bottom.
+
+The guides are **lead magnets for Surtiflavour**. Food is a headline money lever in every guide (one ready meal a day per person from your bag), presented as a helpful option with open math, never as a sales pitch.
+
+## Design system (do not improvise)
+
+Taken from the brand guide and the live surtiflavour.com theme. All of it lives in `templates/base.html.j2`; fonts, logo and pack shots live in `brand/surtiflavour/`.
+
+| Element | Rule |
+| --- | --- |
+| Colour | Yellow `#FCE500` leads, black supports, green `#1eb473` only for money saved, red `#e00000` only for the one action (the WhatsApp button). Cream `#FBF7E4` tiles. |
+| Type | Zigwo uppercase for headings, Plus Jakarta Sans for body, Caveat for at most one handwritten note per page. |
+| Shapes | Sticker cards: 2px black outline, hard black shadow. Traps get the yellow-black hazard stripe. |
+| Pictures | Flat sticker illustrations from `templates/illustrations.html.j2` (thick black line, brand fills); real pack shots only on food pages. |
+| Pages | Fixed 540 x 960 phone pages, one idea per page. `render_pdf.js` fails the build if anything overflows. |
+| Voice | Hindi or Hinglish kicker on chapter tags ("Paisa yahan bachta hai", "Wahan khaoge kya?"), plain English body. "Surtiflavour" one word. Always "10 minutes". No medical claims, no discounts. |
+
+## The food lever (every country)
+
+1. Compare one meal from your bag (`food_plan.pack_inr`, the low end of the brand's ₹250-300 a meal) with three local options: supermarket canteen, budget restaurant (the headline) and Indian restaurant. Source each local price.
+2. Headline = 2 people x trip days x 1 meal a day against the budget restaurant. Show the low and high cases next to it.
+3. **Check the destination's customs rules for food from India before naming any pack.** List only packs whose ingredient lists on surtiflavour.com are free of whatever is banned (for Switzerland and the EU: milk products and animal fats, so no butter, cheese, paneer, cream, ghee or milk). Record the list in `food_plan.swiss_ok` (rename per country) and the leave-at-home list in `food_plan.stay_home`.
+4. Say honestly that cooking in an apartment kitchen also saves money; packs win when there is no kitchen, time or energy.
 
 ## The promise every guide must keep
 
@@ -16,8 +38,8 @@ A reader should feel the guide is worth ₹5,000 to ₹10,000. That means:
 
 | Part | Content | Must include |
 | --- | --- | --- |
-| Cover | Title, savings promise (computed), edition, verified date | Savings figure pulled from the math, never typed by hand |
-| What's inside | Clickable chapter list, how to read prices | FX rate and source; note on any price changes in force |
+| Cover | Logo, title, couple-savings sticker (computed), edition, verified date | Savings figure pulled from the math, never typed by hand |
+| Hello + What's inside | Why this guide exists, who made it, honesty promise, icon legend; tile contents with live page numbers | FX rate and source |
 | 12 decisions | One-page cheat sheet with per-person savings | Each row links to its chapter |
 | Savings scoreboard | Bar chart of same-trip savings, totals, method note | Only avoidable mistakes count; comfort choices excluded |
 | 01 Plan | Month-by-month price/season table, trip length, route map | Indian school holidays and Diwali effect |
@@ -28,14 +50,14 @@ A reader should feel the guide is worth ₹5,000 to ₹10,000. That means:
 | 06 Transport | The pass decision: options table, leg-by-leg math, decision flow, break-even test | The biggest money chapter. Compare against the cheapest pass option, not a strawman |
 | 07 Attractions | Paid attractions table with discounts, which to choose, playbook for the headline attraction, health/safety | |
 | 08 Stay | Price bands, best-value bases, guest/city cards, booking rules | Tourist tax |
-| 09 Food | Hidden non-veg table, label decoder, supermarket plan, named veg/Jain places with addresses, Jain section, phrases, two full-page show-the-waiter cards | Local language + pronunciation |
+| 09 Food | Opener (eat out vs bag), food math table, what customs allows (dairy-free pack shots), hot water and plug, hidden non-veg, label decoder, named veg/Jain places, Jain checklist, phrases, two full-page waiter cards | Customs rule for food from India; local language + pronunciation |
 | 10 Free | Free things by city | |
 | 11 Itinerary | Day-by-day plan with per-day costs that add up to the chapter 6 total | |
 | 12 Budget | Smart vs typical per person, assumptions, family-of-4 hidden charges | |
 | 13 Scams | 12 to 15 traps, each with risk level and fix | Embassy advisories |
 | 14 Safety | Emergency numbers, Indian embassy contacts, lost passport steps, insurance checks | Verify embassy numbers on the embassy site |
 | 15 Rules | Etiquette and fineable rules table | |
-| 16 Packing | Banned food from India (destination customs), plug type, carry/leave lists | |
+| 16 Packing | Banned food from India (destination customs), plug type, carry/leave lists, the food pouch | |
 | 17 Countdown | 6 months out to the day itself | |
 | Sources | Grouped list of every page opened, independence disclaimer | |
 | End card | WhatsApp CTA, next guides | |
@@ -60,13 +82,15 @@ Record every number in `data.yaml`. Every page opened goes in `sources:`.
 - Lead every chapter with the point and the money at stake (chapter `save` chip).
 - Sentences under 25 words. Plain English. No hype words.
 - Mark any fare not confirmed on an official list with ≈.
-- Never invent testimonials or stories. First-person lines are not allowed in the guide.
+- Never invent testimonials or stories. Customer first-person lines are not allowed; the brand speaks as "we" only on the hello page, the food fair-play note and the end card.
 - Name brands only as facts; no affiliate links unless disclosed.
 
 ## QA before shipping
 
-- [ ] `python3 build.py <slug>` builds with no errors (StrictUndefined catches missing data).
-- [ ] Page through the PDF at phone size: no orphan headings, no cut tables, show-cards on their own pages.
+- [ ] `python3 build.py <slug>` builds with no errors (StrictUndefined catches missing data) and prints "Layout check passed".
+- [ ] `python3 -m pytest tests/` passes.
+- [ ] Contact sheet (`pdftoppm -r 40 -png` + `montage`) looks balanced: no near-empty pages, no crowded ones.
+- [ ] Every pack named in the food chapter re-checked against its ingredient list on surtiflavour.com.
 - [ ] Day costs in chapter 11 add up to the chapter 6 total; scoreboard total matches the cover.
 - [ ] Spot-check 10 prices against sources.
 - [ ] Every restaurant still open (Google Maps, reviews in the last 3 months).
