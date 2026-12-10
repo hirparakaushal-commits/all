@@ -1,0 +1,181 @@
+# Switzerland Money Guide: facts and numbers.
+# Every price here is used by guide.html.j2. Change a number here and the
+# whole guide (including INR conversions and savings math) updates on rebuild.
+
+meta:
+  country: Switzerland
+  slug: switzerland
+  title: "Switzerland Paisa-Bachao Guide"
+  subtitle: "Save more, eat pure veg, dodge every trap."
+  edition: "2026-27 edition"
+  verified_on: "10 December 2026"
+  whatsapp_keyword: "SWISS"
+  currency: CHF
+  currency_name: "Swiss franc"
+
+brand:
+  name: "Surtiflavour"
+  tagline: "Har Safar Ka Sathi"
+  whatsapp: "+91 93275 70061"     # main number from the brand guide
+  whatsapp_link: "https://wa.me/919327570061?text=SWISS"
+  website: "surtiflavour.com"
+  instagram: "@surtiflavour"
+  stores: 21
+  asset: "../brand/surtiflavour"  # fonts, logo and pack shots, relative to dist/
+
+fx:
+  rate: 108.65                    # INR per CHF, Wise mid-market, 10 Dec 2026 05:55 UTC
+  rate_source: "Wise mid-market rate, 10 Dec 2026"
+  card_markup: 0.035              # typical Indian debit/credit card markup
+  gst_on_markup: 0.18
+
+visa:
+  fee_inr: 9400                   # adult, VFS one-pager
+  child_fee_inr: 4700             # 6-12 years
+  vfs_fee_inr: 2690               # incl. 18% GST
+  courier_inr: 930
+  sms_inr: 450
+  combo_inr: 1250
+  lounge_inr: 4600
+  insurance_inr: 2500             # typical 7-10 day Schengen policy (range 2,000-5,000)
+
+passes:                           # CHF, adult, 2nd class
+  stp: {3: 254, 4: 309, 6: 399, 8: 439, 15: 499}
+  stp_first: {3: 405, 4: 492, 6: 634, 8: 697, 15: 787}
+  stp_flex: {3: 289, 4: 349, 6: 424, 8: 459, 15: 519}
+  half_fare: 150
+  saver_day_from: 52
+  saver_day_hf_from: 29
+
+# Classic 7-day route, per adult, summer (May-Oct). Full fares, 2nd class.
+legs:
+  - {day: 1, name: "Zurich Airport → Lucerne", full: 32, stp: 0, note: "train, 62-72 min"}
+  - {day: 2, name: "Lucerne ⇄ Engelberg (return)", full: 38, stp: 0, approx: true, note: "train, 43 min each way"}
+  - {day: 2, name: "Engelberg ⇄ Titlis (return)", full: 102, stp: 51, note: "cable cars"}
+  - {day: 3, name: "Pilatus Golden Round Trip", full: 119.80, stp: 42, approx_stp: true, note: "boat + cogwheel + cable car + bus, May-Oct"}
+  - {day: 3, name: "Lucerne → Interlaken Ost", full: 34, stp: 0, note: "Luzern-Interlaken Express, 1h50"}
+  - {day: 4, name: "Interlaken ⇄ Jungfraujoch (return)", full: 271.20, stp: 189.60, note: "May-Oct price"}
+  - {day: 4, name: "Jungfraujoch seat reservation", full: 10, stp: 10, fixed: true, note: "mandatory May-Oct"}
+  - {day: 5, name: "Interlaken ⇄ Lauterbrunnen (return)", full: 15.60, stp: 0, approx: true, note: "train, 20 min"}
+  - {day: 6, name: "Interlaken → Bern → Zurich", full: 73, stp: 0, note: "train, ~2h"}
+  - {day: 7, name: "Zurich → Zurich Airport", full: 7, stp: 7, approx: true, note: "after a 6-day pass ends"}
+
+stay:
+  nights: 6
+  room_per_night: 140             # budget hotel double room, CHF 100-180 range
+  tourist_tax_pp_night: 3         # CHF 2-6 range
+
+food:
+  smart_per_day: 22               # CHF: breakfast CHF 6, Coop/Migros lunch CHF 12, snacks CHF 4 (dinner from your bag)
+  typical_per_day: 90
+  supermarket_meal: "CHF 4-9"
+  coop_restaurant: "CHF 12-18"
+  restaurant_main_budget: "CHF 15-25"
+  restaurant_main_mid: "CHF 25-45"
+
+# The dinner plan: carry dairy-free ready-to-eat packs for dinner.
+food_plan:
+  people: 2
+  nights: 7                       # 7 dinners on a 7-day trip
+  pack_inr: 250                   # brand guide: "₹250 to ₹300 a meal"; low end used, packs listed below cost ₹99-249
+  pack_dry_g: 100                 # brand guide: a 100 g pack becomes a 250 g meal
+  kettle_inr: 500                 # Surtiflavour electric kettle (Travel Cooking Pack)
+  headline: 1                     # index into compare[] used as the headline saving
+  compare:
+    - {name: "Coop or Migros self-service hot meal", short: "Supermarket canteen", chf: 15, range: "CHF 12-18"}
+    - {name: "Budget restaurant main (pizza, pasta, Asian)", short: "Budget restaurant", chf: 20, range: "CHF 15-25"}
+    - {name: "Indian restaurant dinner (one curry + naan or rice)", short: "Indian restaurant", chf: 30, range: "mains CHF 25-40", approx: true}
+  # Dairy-free per the ingredient lists on surtiflavour.com (checked 10 Dec 2026). Swiss law bans
+  # milk products and animal fats from India, so butter, cheese, paneer, cream, ghee and milk packs stay home.
+  swiss_ok:
+    - {name: "Chole Chana", inr: 199, img: "chole"}
+    - {name: "Gujarati Dal", inr: 179, img: "gujaratidal"}
+    - {name: "Misal Pav", inr: 179, img: "misalpav"}
+    - {name: "Schezwan Rice", inr: 219, img: "schezwan"}
+    - {name: "Gravy Manchurian", inr: 249, img: "gravymanchurian"}
+    - {name: "Jain Poha", inr: 99, img: "jpoha", jain: true}
+    - {name: "Jain Schezwan Rice", inr: 219, img: "jschezwan", jain: true}
+    - {name: "Jain Gravy Manchurian", inr: 249, img: "jaingravymanchurian", jain: true}
+    - {name: "Khakhra (any flavour)", inr: 70, img: "methikhakhra"}
+  stay_home: ["Cheese Gotalo", "Paneer dishes", "Dal Tadka (ghee)", "Jeera Rice (ghee)", "Masala and Moong Khichdi (ghee)", "Kesar Elaichi Tea (milk)", "Gajar Halwo (milk, ghee)", "Jain Pav Bhaji (the pack shows butter: skip it)"]
+
+flights:
+  smart_inr: 45000
+  typical_inr: 65000
+  low_seen_inr: 33965
+
+esim_inr: 1250
+roaming_pack_inr: 2998
+extras_chf: 50
+
+jungfrau:
+  summer_full: 271.20
+  winter_full: 224.40
+  summer_stp: 189.60
+  winter_stp: 151.20
+  reservation: 10
+  grindelwald_from: 129.60
+  altitude_m: 3454
+
+mountains:   # name, full return, with Half Fare, with STP, note
+  - {name: "Jungfraujoch", from: "Interlaken Ost", full: 271.20, hf: 135.60, stp: 189.60, note: "Top of Europe, 3,454 m. Summer price; Nov-Apr CHF 224.40"}
+  - {name: "Schilthorn", from: "Stechelberg", full: 115, hf: 57.50, stp: 45.70, note: "Piz Gloria, 2,970 m. STP: Mürren is free, pay Mürren-top only"}
+  - {name: "Titlis", from: "Engelberg", full: 102, hf: 51, stp: 51, note: "Glacier, Cliff Walk, rotating gondola"}
+  - {name: "Pilatus (cogwheel return)", from: "Kriens", full: 84, hf: 42, stp: 42, note: "Summer price; winter CHF 60"}
+  - {name: "Pilatus Golden Round Trip", from: "Lucerne", full: 119.80, hf: 59.90, stp: 42, approx_stp: true, note: "May-Oct only"}
+  - {name: "Rigi", from: "Lucerne area", full: null, hf: "50%", stp: 0, note: "Free with Swiss Travel Pass"}
+  - {name: "Stoos", from: "Schwyz", full: null, hf: "50%", stp: 0, note: "Steepest funicular; free with STP"}
+  - {name: "Stanserhorn", from: "Stans", full: null, hf: "50%", stp: 0, note: "Open-top CabriO; free with STP"}
+
+sources:
+  - {group: "Prices, passes and trains", name: "Swiss Travel System price list, valid 1 Jun-31 Dec 2026", url: "https://www.cd.cz/assets/typy-jizdenek/mezinarodni-jizdenky/price-list-of-swiss-travel-system-tickets---valid-from-1--6--2026.pdf"}
+  - {group: "Prices, passes and trains", name: "Newly Swissed: Swiss Travel Pass prices (CHF)", url: "https://www.newlyswissed.com/swiss-travel-pass-price"}
+  - {group: "Prices, passes and trains", name: "Travel Switzerland: price adjustments from 2026 (Half Fare CHF 150)", url: "https://www.travelswitzerland.com/price-adjustments-in-swiss-public-transport-from-2026/"}
+  - {group: "Prices, passes and trains", name: "Travel Switzerland: fares adjust from December 2026", url: "https://www.travelswitzerland.com/swiss-public-transport-fares-to-adjust-from-december-2026/"}
+  - {group: "Prices, passes and trains", name: "IamExpat: Swiss fares rise 3.6% in December 2026", url: "https://www.iamexpat.ch/expat-info/swiss-news/swiss-public-transport-fares-december-2026"}
+  - {group: "Prices, passes and trains", name: "SBB: Saver Day Pass", url: "https://www.sbb.ch/en/offers/saver-day-pass"}
+  - {group: "Prices, passes and trains", name: "MySwitzerland: Swiss Travel Pass bonus benefits", url: "https://www.myswitzerland.com/en-my/planning/transport-accommodation/tickets-public-transport/bonus-benefits-swiss-travel-pass/"}
+  - {group: "Prices, passes and trains", name: "GetFromAirport: Zurich Airport to Lucerne fares", url: "https://www.getfromairport.com/zurich-airport/lucerne"}
+  - {group: "Prices, passes and trains", name: "Holidays to Switzerland: Luzern-Interlaken Express fares", url: "https://holidaystoswitzerland.com/luzern-interlaken-express-fares-timetables-and-info/"}
+  - {group: "Prices, passes and trains", name: "Mobee: Zurich to Interlaken fares 2026", url: "https://www.mobeeinternational.com/articles/zurich-to-interlaken"}
+  - {group: "Prices, passes and trains", name: "Switzerlanding: 7 mistakes tourists make on Swiss trains", url: "https://switzerlanding.com/train-mistakes-tourists/"}
+  - {group: "Mountains", name: "Jungfrau Railways: prices and tickets", url: "https://www.jungfrau.ch/en-gb/prices-and-tickets/"}
+  - {group: "Mountains", name: "SwissASAP: Jungfraujoch 2026 fares", url: "https://www.swissasap.com/mountain-excursions/jungfraujoch/"}
+  - {group: "Mountains", name: "SwissASAP: mountain excursions and pass discounts", url: "https://www.swissasap.com/mountain-excursions/"}
+  - {group: "Mountains", name: "Engelberg-Titlis: prices", url: "https://www.engelberg.ch/en/cable-cars/prices-summer/"}
+  - {group: "Mountains", name: "Pilatus: ticket prices", url: "https://pilatus.ch/en/railway-cableways/prices"}
+  - {group: "Mountains", name: "MySwissAlps: Schilthorn tickets", url: "https://www.myswissalps.com/schilthorn/tickets"}
+  - {group: "Mountains", name: "Switzerlanding: Jungfraujoch mistakes", url: "https://switzerlanding.com/jungfraujoch-mistakes/"}
+  - {group: "Mountains", name: "Jungfrau Railways: Restaurant Bollywood", url: "https://www.jungfrau.ch/en-gb/food-drink/jungfraujoch/self-service-restaurant-bollywood/"}
+  - {group: "Visa and entry", name: "VFS Global: Switzerland visa information, India", url: "https://visa.vfsglobal.com/one-pager/switzerland/india/english/"}
+  - {group: "Visa and entry", name: "Swiss Embassy in India: Schengen visa procedure", url: "https://www.schweiz-indien.eda.admin.ch/en/application-schengen-visa-procedure"}
+  - {group: "Visa and entry", name: "Swiss Embassy in India: Schengen visa fees", url: "https://www.schweiz-indien.eda.admin.ch/en/schengen-visa-fees"}
+  - {group: "Visa and entry", name: "EU Delegation to India: Schengen cascade rules for Indians", url: "https://www.eeas.europa.eu/delegations/india/european-union-adopts-more-favourable-schengen-visa-rules-indians_en"}
+  - {group: "Visa and entry", name: "Wego: Schengen appointment slots 2026", url: "https://blog.wego.com/schengen-visa-appointment-2026/"}
+  - {group: "Visa and entry", name: "GoodReturns: Schengen visa costs in rupees 2026", url: "https://www.goodreturns.in/classroom/schengen-visa-fees-in-rupees-india-2026-complete-cost-breakdown-for-indian-travelers-011-1510173.html"}
+  - {group: "Visa and entry", name: "FSVO: foods brought into Switzerland by travellers", url: "https://www.blv.admin.ch/en/foods-brought-into-the-country-by-travellers"}
+  - {group: "Money and phone", name: "Wise: CHF to INR mid-market rate", url: "https://www.wise.com/in/currency-converter/chf-to-inr-rate"}
+  - {group: "Money and phone", name: "Trade Brains: zero forex markup cards 2026", url: "https://tradebrains.in/money/top-6-zero-forex-markup-credit-cards-in-india-2026-save-3-4-on-every-international-spend/"}
+  - {group: "Money and phone", name: "RBI: FAQ on forex facilities for residents", url: "https://www.rbi.org.in/scripts/faqview.aspx?id=66"}
+  - {group: "Money and phone", name: "BAZG: refunds of Swiss VAT for private persons", url: "https://www.bazg.admin.ch/en/refunds-of-swiss-vat-private"}
+  - {group: "Money and phone", name: "Simbye: best eSIM for Switzerland 2026", url: "https://simbye.com/blogs/blog/best-esim-for-switzerland-2026-plans-prices-zurich-airport-guide"}
+  - {group: "Money and phone", name: "TelecomTalk: Indian roaming packs 2026", url: "https://telecomtalk.info/roamingabroad-india2026-jio-airtel-vi-packs-esims/1010320/"}
+  - {group: "Flights", name: "Skyscanner India: flights to Switzerland", url: "https://www.skyscanner.co.in/flights-to/ch/cheap-flights-to-switzerland.html"}
+  - {group: "Stay, budget and free things", name: "Tour Switzerland: travel budget 2026", url: "https://www.tour-switzerland.ch/guides/budget/"}
+  - {group: "Stay, budget and free things", name: "Tour Switzerland: free things in every Swiss city", url: "https://www.tour-switzerland.ch/blog/free-things-each-city/"}
+  - {group: "Stay, budget and free things", name: "MySwitzerland: guest cards and tickets", url: "https://myswitzerland.com/en/planning/about-switzerland/eight-tips-for-a-money-saving-holiday-in-switzerland/guest-cards-and-tickets/"}
+  - {group: "Stay, budget and free things", name: "Interlaken Tourism: guest cards", url: "https://www.interlaken.swiss/en/info-service/guest-cards"}
+  - {group: "Stay, budget and free things", name: "MySwitzerland: business hours", url: "https://www.myswitzerland.com/en/planning/about-switzerland/general-facts/money-and-shopping/business-hours"}
+  - {group: "Stay, budget and free things", name: "Tour Switzerland: Swiss etiquette", url: "https://www.tour-switzerland.ch/guides/etiquette/"}
+  - {group: "Food", name: "Wego: Is Switzerland expensive? 2026 meal prices", url: "https://blog.wego.com/is-switzerland-expensive/"}
+  - {group: "Food", name: "Surtiflavour: product ingredient lists (surtiflavour.com)", url: "https://surtiflavour.com/collections/all"}
+  - {group: "Food", name: "Swissveg: rennet and vegetarian cheese", url: "https://www.swissveg.ch/en/node/54"}
+  - {group: "Food", name: "Hiltl: menu (May 2026)", url: "https://hiltl.ch/app/uploads/2026/05/Menukarte_Mai_EN.pdf"}
+  - {group: "Food", name: "Krishna Tempel Zürich: Sunday feast", url: "https://www.krishna.ch/en/sonntagsfest"}
+  - {group: "Food", name: "My Europe Days: Indian restaurants in Lucerne", url: "https://www.myeuropedays.com/indian-restaurants-lucerne/"}
+  - {group: "Food", name: "Pickyourtrail: Jain food in Switzerland", url: "https://pickyourtrail.com/blog/jain-food-in-switzerland"}
+  - {group: "Food", name: "HappyCow: Indian Pure Vegetarian Chotivala, Interlaken", url: "https://www.happycow.net/reviews/indian-pure-vegetarian-chotivala-interlaken-351516"}
+  - {group: "Food", name: "Tripadvisor: Indian restaurants in Interlaken", url: "https://www.tripadvisor.com/Restaurants-g188081-c24-Interlaken_Bernese_Oberland_Canton_of_Bern.html"}
+  - {group: "Safety and research", name: "Embassy of India, Berne: advisory for tourists", url: "https://indembassybern.gov.in/docs/1717412790ADVISORY%20FOR%20TOURISTS.pdf"}
+  - {group: "Safety and research", name: "IamExpat: 1.1 million caught without a ticket in 2025", url: "https://www.iamexpat.ch/expat-info/swiss-news/11-million-people-caught-without-ticket-2025-switzerland"}
+  - {group: "Safety and research", name: "Switzerland Tourism: India market research report 2025", url: "https://www.stnet.ch/app/uploads/2025/06/Research-Report-2025-India-2.pdf"}

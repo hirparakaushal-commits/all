@@ -1,0 +1,932 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as m with context %}
+{% import "illustrations.html.j2" as il %}
+{% block body %}
+{# ================= computed numbers (single source of truth) ================= #}
+{% set ns = namespace(full=0, hf=0, stp=0) %}
+{% for l in legs %}
+  {% set ns.full = ns.full + l.full %}
+  {% set ns.hf = ns.hf + (l.full if l.fixed is defined else l.full / 2) %}
+  {% set ns.stp = ns.stp + l.stp %}
+{% endfor %}
+{% set full_total = ns.full %}
+{% set hf_total = passes.half_fare + ns.hf %}
+{% set stp_total = passes.stp[6] + ns.stp %}
+{% set stp8_total = passes.stp[8] + ns.stp - 7 %}
+{% set pass_saving = stp_total - hf_total %}
+{% set stay_pp = stay.nights * (stay.room_per_night / 2 + stay.tourist_tax_pp_night) %}
+{% set fp = food_plan %}
+{% set meals = fp.people * fp.nights %}
+{% set cmp = fp.compare[fp.headline] %}
+{% set save_per_meal = cmp.chf * rate - fp.pack_inr %}
+{% set food_save_couple = meals * save_per_meal %}
+{% set food_save_pp = fp.nights * save_per_meal %}
+{% set food_low = meals * (fp.compare[0].chf * rate - fp.pack_inr) %}
+{% set food_high = meals * (fp.compare[2].chf * rate - fp.pack_inr) %}
+{% set packs_cost = meals * fp.pack_inr %}
+{% set eatout_cost = meals * cmp.chf * rate %}
+{% set pack_kg = meals * fp.pack_dry_g / 1000 %}
+{% set food_smart = food.smart_per_day * 7 %}
+{% set food_typical = food.typical_per_day * 7 %}
+{% set chf_smart = hf_total + stay_pp + food_smart + extras_chf %}
+{% set fx_cost = fx.card_markup * (1 + fx.gst_on_markup) %}
+{% set fx_saving_inr = chf_smart * rate * fx_cost %}
+{% set water_chf = 2 * 7 * 3 %}
+{% set lunch_chf = (25 - 12) * 7 %}
+{% set roam_saving = roaming_pack_inr - esim_inr %}
+{% set core_inr = pass_saving * rate + fx_saving_inr + roam_saving + visa.combo_inr + water_chf * rate + lunch_chf * rate + food_save_pp %}
+{% set couple_inr = core_inr * 2 %}
+{% set visa_inr = visa.fee_inr + visa.vfs_fee_inr %}
+{% set smart_total_inr = flights.smart_inr + visa_inr + visa.insurance_inr + esim_inr + chf_smart * rate + fp.nights * fp.pack_inr %}
+{% set typical_chf = stp_total + stay.nights * (100 + stay.tourist_tax_pp_night) + food_typical + 100 + water_chf %}
+{% set typical_total_inr = flights.typical_inr + visa_inr + visa.combo_inr + 5000 + visa.insurance_inr + roaming_pack_inr + typical_chf * rate * (1 + fx_cost) %}
+{% set jj_diff = jungfrau.summer_full - jungfrau.winter_full %}
+{% macro lakh(x) %}₹{{ '%.2f'|format(x / 100000) }} lakh{% endmacro %}
+
+{# ================================ 1 COVER ================================ #}
+<section class="page yel bleed" id="cover">
+  <div style="padding:30px 32px 0;display:flex;justify-content:space-between;align-items:flex-start">
+    <img class="logo" src="{{ asset }}/img/logo.webp" alt="Surtiflavour">
+    <span class="chip k" style="margin-top:6px">{{ meta.edition }} · FREE</span>
+  </div>
+  <div style="padding:22px 32px 0">
+    <div class="kick" style="color:#000">The money guide for Indian vegetarian travellers</div>
+    <h1 class="h1" style="font-size:66px;margin-top:8px;line-height:.92">Switzerland</h1>
+    <div class="h2" style="font-size:36px;margin-top:4px">Paisa-bachao guide</div>
+    <p class="lead" style="margin-top:12px;max-width:430px">Trains, mountains, visa, food and every trap, worked out in rupees. Prices checked {{ meta.verified_on }}.</p>
+  </div>
+  <div style="position:absolute;right:26px;top:330px;transform:rotate(7deg)">
+    <div style="width:150px;height:150px;border-radius:50%;background:var(--g);border:2.5px solid #000;box-shadow:4px 4px 0 #000;color:#fff;display:grid;place-items:center;text-align:center">
+      <div><div style="font-family:var(--disp);font-size:13px;line-height:1">A couple saves</div>
+      <div style="font-family:var(--disp);font-size:30px;line-height:1;margin:4px 0">{{ couple_inr|rupees }}</div>
+      <div style="font-family:var(--disp);font-size:12px;line-height:1">on one 7-day trip</div></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;bottom:44px">{{ il.cover_scene() }}</div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:46px;background:#000;border-top:2.5px solid #000;padding:0 32px;display:flex;justify-content:space-between;align-items:center;color:var(--y);font-size:10px;font-weight:800;letter-spacing:.06em">
+    <span>VISA · TRAINS · MOUNTAINS · VEG &amp; JAIN FOOD · SCAMS</span><span>{{ brand.tagline|upper }}</span>
+  </div>
+</section>
+
+{# ================================ 2 HELLO ================================ #}
+{% call m.page('hello', 'cream') %}
+  <div class="hd"><span class="tag">Pehle yeh padho</span>
+  <h2 class="h1">One trip.<br>Lakhs at stake.</h2></div>
+  <p class="lead">Most Indian families visit Switzerland only once. <b>79.2% of Indian visitors are first-timers</b>, the highest share of any country. So the same costly mistakes repeat every summer. This guide fixes them, one page at a time.</p>
+  <div class="g3" style="margin-top:4px">
+    <div class="card ctr" style="padding:10px 8px"><div style="display:flex;justify-content:center"><span class="save" style="font-size:12px;padding:4px 9px 3px">Saves ₹</span></div><p class="small" style="margin-top:7px"><b>Green</b> means money stays in your pocket.</p></div>
+    <div class="card ctr" style="padding:10px 8px"><div style="height:24px;margin:0 auto;width:60px;border:2px solid #000;border-radius:8px;background:repeating-linear-gradient(-45deg,#000 0 6px,var(--y) 6px 12px)"></div><p class="small" style="margin-top:7px"><b>Stripes</b> mean a trap. Read twice.</p></div>
+    <div class="card ctr" style="padding:10px 8px"><div style="display:flex;justify-content:center"><span class="chip y" style="font-size:12px">p.14</span></div><p class="small" style="margin-top:7px"><b>Page tags</b> jump to the details.</p></div>
+  </div>
+  <div class="card" style="margin-top:6px">
+    <div class="row" style="align-items:center;gap:14px">
+      <div style="flex:none">{{ il.draw('bowl', 92) }}</div>
+      <div>
+        <div class="h3">Who made this, and why</div>
+        <p class="small" style="margin-top:4px">We are <b>Surtiflavour</b>, a food brand from Surat. Two friends started it after ten days of eating only Maggi and aloo paratha on a Kedarnath trip. We make ready-to-eat Indian meals for travellers. Food is our world, so the food chapter is the deepest one here.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card k">
+    <div class="h3" style="color:var(--y)">Our promise to you</div>
+    <ul class="ticks" style="margin-top:7px">
+      <li>Every number is worked out, with its source at the back.</li>
+      <li>We name our own packs only where they genuinely save money, and we tell you when any brand or your own cooking works just as well.</li>
+      <li>We earn nothing from any railway, card, eSIM, hotel or restaurant named here.</li>
+    </ul>
+  </div>
+  <div class="row mt-auto" style="align-items:flex-end">
+    <div><span class="hand">Forward this to whoever you travel with.</span></div>
+    <div style="flex:none">{{ il.draw('chat', 100) }}</div>
+  </div>
+  <p class="tiny">CHF = Swiss franc. ₹ figures use {{ rate }} ₹ per CHF ({{ fx.rate_source }}). Train fares: adult, 2nd class, summer. ≈ marks an estimate.</p>
+{% endcall %}
+
+{# ================================ 3 CONTENTS ================================ #}
+{% call m.page('contents') %}
+  <div class="hd"><span class="tag">Andar kya hai</span>
+  <h2 class="h1">What's inside</h2></div>
+  <div class="g2" style="gap:8px">
+    {% set toc = [
+      ('clipboard','The 12 decisions that save most','cheat',''), ('coins','Your savings scoreboard','score',''),
+      ('calendar','When to go, which route','plan',''), ('passport','Visa without stress','visa',''),
+      ('plane','Flights','flights',''), ('card','Money and cards','money',''),
+      ('phone','Phone and internet','phone',''), ('train','Trains: the big decision','trains',''),
+      ('mountain','Mountains','mountains',''), ('house','Where to stay','stay',''),
+      ('bowl','Food: the dinner plan','food','food'), ('pack','What you can carry in','foodbag','food'),
+      ('plate','Eating out as a vegetarian','eatout','food'), ('chat','Waiter cards: German, French','cards','food'),
+      ('falls','Switzerland for ₹0','free',''), ('map','7-day plan with costs','itinerary',''),
+      ('coins','The full budget','budget',''), ('thief','15 scams and traps','scams',''),
+      ('shield','Safety and emergencies','safety',''), ('chat','Swiss manners','rules',''),
+      ('suitcase','Packing list','packing',''), ('clipboard','Countdown checklist','countdown','')] %}
+    {% for icon, name, ref, cls in toc %}
+    <a class="tile {{ cls }}" href="#{{ ref }}"><span class="ic">{{ il.draw(icon, 30) }}</span><span class="nm">{{ name }}</span><span class="pg" data-ref="{{ ref }}"></span></a>
+    {% endfor %}
+  </div>
+  <div class="card g" style="display:flex;gap:12px;align-items:center;margin-top:2px">
+    <div style="flex:none">{{ il.draw('pack', 70) }}</div>
+    <p class="small"><b>Green tiles are the food chapter.</b> For two people, food is the second-biggest saving after the train pass: about <b>{{ food_save_couple|rupees }}</b> on one week. Start there if you're short on time.</p>
+  </div>
+  <p class="src">Sources for every chapter: page <span data-ref="sources"></span>.</p>
+{% endcall %}
+
+{# ================================ 4 SCOREBOARD ================================ #}
+{% call m.page('score', 'cream') %}
+  <div class="hd"><span class="tag">Paisa yahan bachta hai</span>
+  <h2 class="h1">Your savings scoreboard</h2></div>
+  <p class="body">Same trip, same hotels, same mountains. This is what <b>two adults</b> keep on the 7-day route in this guide, compared with what most first-timers do.</p>
+  {% set items = [
+    ('Half Fare Card, not the Travel Pass', pass_saving * rate * 2, 'trains', ''),
+    ('One meal a day from your bag', food_save_couple, 'food', 'food'),
+    ('Supermarket lunches', lunch_chf * rate * 2, 'eatout', ''),
+    ('Zero-markup card, never "pay in INR"', fx_saving_inr * 2, 'money', ''),
+    ('Fountain water, not bottles', water_chf * rate * 2, 'free', ''),
+    ('eSIM, not roaming', roam_saving * 2, 'phone', ''),
+    ('No VFS add-ons', visa.combo_inr * 2, 'visa', '')] %}
+  {% set top = pass_saving * rate * 2 %}
+  <div class="card" style="padding:14px 13px">
+    <div class="bars">
+    {% for label, amt, ref, cls in items %}
+      <div class="bar {{ cls }}"><span>{{ label }} <span class="chip" style="font-size:8.5px;padding:0 5px">p.<span data-ref="{{ ref }}"></span></span></span><span class="track"><span class="fill" style="display:block;width:{{ (amt / top * 100)|round(1) }}%"></span></span><span class="amt">{{ amt|rupees }}</span></div>
+    {% endfor %}
+    </div>
+  </div>
+  <div class="g2">
+    {{ m.stat(couple_inr|rupees, 'kept by a couple on one week', 'g') }}
+    {{ m.stat(core_inr|rupees, 'kept per person', 'y') }}
+    {{ m.stat(lakh(smart_total_inr), 'whole trip per person with this guide, flights and visa included') }}
+    {{ m.stat(lakh(typical_total_inr), 'what an unplanned first trip usually costs', 'k') }}
+  </div>
+  <div class="row" style="align-items:center">
+    <div style="flex:none;transform:rotate(-4deg)">{{ il.arrow(46, -20) }}</div>
+    <p class="hand" style="font-size:21px">The green bar is food. Most guides skip it. It's {{ food_save_couple|rupees }} for two.</p>
+  </div>
+  <p class="src"><b>Method:</b> per adult x 2, 2nd class, 7 days, 6 nights, summer prices. Pass: cheapest Travel Pass option for this route (6 days + one ticket). Food: {{ meals }} meals from your bag at {{ fp.pack_inr|rupees }} each instead of a {{ cmp.chf|chf }} {{ cmp.short|lower }} meal. Lunch: CHF 12 supermarket hot meal instead of CHF 25 sit-down. Water: 2 bottles a day at CHF 3. Card: 3.5% markup + 18% GST. Roaming: Airtel 30-day pack vs 5 GB eSIM. Not counted: winter Jungfraujoch ({{ jj_diff|inr }} less), VAT refunds, guest-card buses.</p>
+{% endcall %}
+
+{# ================================ 5 CHEAT SHEET ================================ #}
+{% call m.page('cheat') %}
+  <div class="hd"><span class="tag">Sirf ek page padhna hai? Yeh padho</span>
+  <h2 class="h1">The 12 decisions</h2></div>
+  {% set cheat = [
+    ('Buy the <b>Half Fare Card</b> (' ~ (passes.half_fare|chf) ~ '), not the Travel Pass, for Zurich-Lucerne-Interlaken.', (pass_saving|inr), 'trains'),
+    ('<b>Carry one ready meal a day</b> per person. Dairy-free packs only.', (food_save_pp|rupees), 'food'),
+    ('<b>Lunch at Coop or Migros</b>: CHF 12 hot meal, not a CHF 25 sit-down.', (lunch_chf|inr), 'eatout'),
+    ('Pay with a <b>zero-markup card</b>. Always choose CHF, never "pay in INR".', (fx_saving_inr|rupees), 'money'),
+    ('Carry a bottle. <b>Tap and fountain water is safe</b> and free.', (water_chf|inr), 'free'),
+    ('Use a <b>Swiss eSIM</b>, not an Indian roaming pack.', (roam_saving|rupees), 'phone'),
+    ('Skip VFS add-ons. <b>Tracking is free</b> online.', (visa.combo_inr|rupees), 'visa'),
+    ('Going Nov to Apr? <b>Jungfraujoch costs less.</b>', (jj_diff|inr), 'mountains'),
+    ('<b>7 am webcam check</b> before any mountain. Fog? Swap days.', 'protects ' ~ (jungfrau.summer_full|inr), 'mountains'),
+    ('Ask every hotel for the <b>guest card</b>: free local buses.', 'free rides', 'stay'),
+    ('<b>Never pack ghee, paneer, butter or milk-based food.</b> Banned at Swiss customs.', 'no confiscation', 'foodbag'),
+    ('<b>Buy every ticket before boarding.</b> Fines start at CHF 90.', 'avoids ' ~ (90|inr), 'scams')] %}
+  <div class="stack">
+  {% for txt, amt, ref in cheat %}
+    <div style="display:grid;grid-template-columns:24px 1fr auto;gap:9px;align-items:center;border:2px solid #000;border-radius:12px;padding:6px 9px;background:{{ 'var(--g2)' if ref == 'food' else '#fff' }}">
+      <span style="width:24px;height:24px;border-radius:50%;background:var(--y);border:2px solid #000;display:grid;place-items:center;font-family:var(--disp);font-size:12px">{{ loop.index }}</span>
+      <span style="font-size:12.8px;line-height:1.3">{{ txt }} <span class="chip" style="font-size:8.5px;padding:0 5px">p.<span data-ref="{{ ref }}"></span></span></span>
+      <span style="font-family:var(--disp);font-size:13px;color:{{ 'var(--gk)' if amt.startswith('₹') else '#000' }};text-align:right;white-space:nowrap;text-transform:uppercase">{{ amt }}</span>
+    </div>
+  {% endfor %}
+  </div>
+  <p class="src">Rupee amounts are per person. Save the page as a screenshot.</p>
+{% endcall %}
+
+{# ================================ 6 PLAN ================================ #}
+{% call m.page('plan') %}
+  {{ m.band('01', 'When to go', 'Pick the right month and you save before you spend a rupee.', 'Winter Jungfraujoch: ' ~ (jj_diff|inr) ~ ' less', 'calendar') }}
+  <div class="h3">Price by month</div>
+  {% set months = [('J','m'),('F','m'),('M','m'),('A','l'),('M','h'),('J','h'),('J','h'),('A','h'),('S','l'),('O','l'),('N','l'),('D','m')] %}
+  <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px">
+    {% for mo, lv in months %}
+    <div style="border:2px solid #000;border-radius:8px;text-align:center;padding:5px 0 4px;background:{{ 'var(--g)' if lv=='l' else 'var(--y)' if lv=='m' else '#000' }};color:{{ '#fff' if lv in ['l','h'] else '#000' }};font-family:var(--disp);font-size:14px">{{ mo }}</div>
+    {% endfor %}
+  </div>
+  <div class="row small" style="gap:12px;margin-top:-4px"><span><span class="chip g">Low</span> best value</span><span><span class="chip y">Medium</span></span><span><span class="chip k">High</span> Indian school holidays + Europe summer</span></div>
+  <div class="g2">
+    <div class="card g flat"><div class="h3">Best value: Sep to mid-Oct</div><p class="small">Clear skies, autumn colour, summer trains and lifts still running, fewer crowds.</p></div>
+    <div class="card flat"><div class="h3">Costliest: mid-May to Aug</div><p class="small">Indian holidays meet Europe's summer. Book flights 2 to 4 months ahead.</p></div>
+    <div class="card flat"><div class="h3">Dec to Mar</div><p class="small">Snow, Christmas markets, short days. Jungfraujoch at winter price ({{ jungfrau.winter_full|chf(2) }}).</p></div>
+    <div class="card flat"><div class="h3">Apr and Nov</div><p class="small">Cheapest and quiet, but some lifts close 2 to 4 weeks for maintenance. Check first.</p></div>
+  </div>
+  <div class="card c flat" style="display:grid;grid-template-columns:1fr 196px;gap:10px;align-items:center">
+    <div>
+      <div class="h3">7 days, 2 bases</div>
+      <p class="small" style="margin-top:4px"><b>Lucerne (2 nights)</b> puts Titlis and Pilatus within an hour. <b>Interlaken (3 nights)</b> puts Jungfraujoch and Lauterbrunnen within an hour. One last night in Zurich. Fewer hotel changes means fewer half-days lost to packing.</p>
+    </div>
+    <svg width="196" height="150" viewBox="0 0 196 150" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round">
+      <path d="M170 18 L134 34 L120 70 L132 104 M120 70 L74 96 L66 128 M74 96 L44 50 L134 34" />
+      <path d="M44 50 L134 34" stroke-dasharray="4 5" stroke="#fff"/>
+      <g stroke-width="2"><circle cx="170" cy="18" r="6" fill="#000"/><circle cx="134" cy="34" r="6" fill="#FCE500"/><circle cx="120" cy="70" r="9" fill="#1eb473"/><circle cx="132" cy="104" r="5" fill="#fff"/><circle cx="74" cy="96" r="9" fill="#1eb473"/><circle cx="66" cy="128" r="5" fill="#fff"/><circle cx="44" cy="50" r="6" fill="#FCE500"/></g>
+      <g font-family="Jakarta,Arial" font-size="9.5" font-weight="800" fill="#000" stroke="none">
+        <text x="120" y="12">Airport</text><text x="142" y="40">Zurich</text><text x="134" y="74">Lucerne</text><text x="140" y="108">Titlis</text>
+        <text x="4" y="92">Interlaken</text><text x="76" y="134">Jungfrau</text><text x="22" y="40">Bern</text></g>
+    </svg>
+  </div>
+  <p class="src">Source: Switzerland Tourism India report 2025; Jungfrau Railways and Pilatus price pages.</p>
+{% endcall %}
+
+{# ================================ 7 VISA 1 ================================ #}
+{% call m.page('visa') %}
+  {{ m.band('02', 'Visa, no stress', 'One Schengen sticker, 29 countries. The fee is not refunded if you are refused, so get the file right the first time.', 'Skip add-ons: ' ~ (visa.combo_inr|rupees) ~ ' kept', 'passport') }}
+  <div class="g4">
+    {{ m.stat(visa.fee_inr|rupees, 'visa fee, adult (6-12 yrs: ' ~ (visa.child_fee_inr|rupees) ~ ')', 'y') }}
+    {{ m.stat(visa.vfs_fee_inr|rupees, 'VFS charge incl. GST') }}
+    {{ m.stat('15 days', 'usual decision time') }}
+    {{ m.stat('180 days', 'earliest you can apply') }}
+  </div>
+  <div class="card c flat"><div class="h3">The "most nights" rule</div>
+    <p class="small">Apply to the country where you sleep <b>most nights</b>. Equal nights? The one you enter first. Switzerland 4 + Italy 3 = apply to Switzerland. Switzerland 3 + France 4 = apply to France.</p></div>
+  <div class="h3">Your file, in 10 ticks</div>
+  <ul class="boxes" style="columns:2;column-gap:16px">
+    <li><b>Passport</b>: under 10 years old, valid 3+ months after you leave, 2 blank pages</li>
+    <li><b>Form</b> filled online, printed, signed</li>
+    <li><b>2 photos</b>, 35-40 mm, light background</li>
+    <li><b>Insurance</b> from the embassy's approved list, €30,000+, every day</li>
+    <li><b>Bank statement</b>, 3 months, stamped</li>
+    <li><b>Salary slips + ITRs</b> (or business proof)</li>
+    <li><b>Leave letter / NOC</b>; students: bonafide</li>
+    <li><b>Return flight</b> reservation</li>
+    <li><b>Hotel bookings</b> for every night</li>
+    <li><b>Day-by-day plan</b> + cover letter</li>
+  </ul>
+  {{ m.src('VFS Global Switzerland India one-pager; Swiss Embassy in India, Schengen visa procedure and fees.') }}
+{% endcall %}
+
+{# ================================ 8 VISA 2 ================================ #}
+{% call m.page('visa2', 'cream') %}
+  <div class="hd"><span class="tag">Visa · galti mat karna</span>
+  <h2 class="h2">6 mistakes behind avoidable refusals</h2></div>
+  <div class="stack">
+    {{ m.trap('Sudden big deposits before applying', 'Officers read it as borrowed money.', 'Keep a natural balance history for 3 months.') }}
+    {{ m.trap('"Dummy" bookings cancelled next day', 'Officers check.', 'Book free-cancellation hotels and a real refundable fare.') }}
+    {{ m.trap('Plan and bookings don\'t match', 'Dates, cities or nights differ.', 'Make every date line up before you submit.') }}
+    {{ m.trap('Wrong embassy', 'You broke the most-nights rule.', 'Count nights per country first.') }}
+    {{ m.trap('Insurance gaps', 'A day missing, or an insurer not on the approved list.', 'Cover every day and the whole Schengen area.') }}
+    {{ m.trap('Unclear sponsor', 'A parent or spouse pays, with no proof.', 'Add their statement, ITR and a signed letter.') }}
+  </div>
+  <div class="g2">
+    <div class="card g"><div class="h3">Skip these add-ons</div><p class="small">SMS {{ visa.sms_inr|rupees }}, courier {{ visa.courier_inr|rupees }}, lounge {{ visa.lounge_inr|rupees }}. None improve your chances. Track free online.</p></div>
+    <div class="card"><div class="h3">Slots are free</div><p class="small">Book only on the VFS site. "Guaranteed slot" sellers are scams. New slots often drop around midnight and 6 to 9 am.</p></div>
+  </div>
+  <div class="card y"><div class="h3">The multi-year visa rule</div><p class="small">Used two Schengen visas lawfully in the last 3 years? You can get a 2-year multiple-entry visa, then 5 years. Keep old visas and stamps: they are your track record.</p></div>
+  {{ m.src('EU Delegation to India (22 Apr 2024); Wego, Schengen appointments 2026; VFS Global.') }}
+{% endcall %}
+
+{# ================================ 9 FLIGHTS ================================ #}
+{% call m.page('flights') %}
+  {{ m.band('03', 'Flights', 'The biggest single cost. The cheapest fares go to people who are flexible on dates and airports.', 'Good vs bad fare: ₹20,000+', 'plane') }}
+  <div class="g2">
+    {{ m.stat(flights.low_seen_inr|rupees, 'lowest return seen (Delhi-Geneva, late May 2027 dates)', 'g') }}
+    {{ m.stat('₹34k-75k', 'usual economy return, India to Zurich or Geneva') }}
+  </div>
+  <p class="body"><b>Non-stop:</b> SWISS flies Mumbai and Delhi to Zurich (8 to 9 hours); check Air India too. One-stop via the Gulf, Istanbul or Europe is often cheaper.</p>
+  <ul class="nums">
+    <li><b>Book 2 to 4 months ahead</b> for summer, 1 to 2 off-season. School holidays and Diwali fill fast.</li>
+    <li><b>Compare Zurich and Geneva.</b> Geneva is often cheaper, and the train ride is scenic.</li>
+    <li><b>Try open-jaw:</b> into Zurich, out of Geneva or Milan. No backtracking.</li>
+    <li><b>Search incognito</b> on Skyscanner and Google Flights, then book with the airline.</li>
+    <li><b>Fly Tuesday to Thursday</b>: usually cheaper than weekends.</li>
+    <li><b>Check baggage</b>: cheap fares can include less than you need.</li>
+  </ul>
+  <div class="card c flat"><div class="h3">Landing at Zurich</div><p class="small">The station is under the terminal: 10 to 12 minutes to the city, about an hour to Lucerne. A taxi costs many times more. Airport Wi-Fi is free if your eSIM needs a nudge.</p></div>
+  {{ m.src('Skyscanner India; Air India and Lufthansa route pages.') }}
+{% endcall %}
+
+{# ================================ 10 MONEY ================================ #}
+{% call m.page('money') %}
+  {{ m.band('04', 'Money', 'Most Indian cards quietly add about 4% to everything you buy abroad. Fix it before you fly.', 'Saves ' ~ (fx_saving_inr|rupees) ~ ' per person', 'card') }}
+  <div class="row" style="align-items:center">
+    <div class="stat y" style="flex:none;width:150px"><div class="v" style="font-size:34px">4.13%</div><div class="l">3.5% markup + 18% GST on it, on every swipe</div></div>
+    <p class="small">On the {{ chf_smart|chf(0) }} a careful traveller spends in Switzerland, that's <b>{{ fx_saving_inr|rupees }}</b> gone for nothing. Get a zero-markup card instead:</p>
+  </div>
+  <table class="t">
+    <tr><th>Zero-markup card</th><th>Fee</th><th>Catch</th></tr>
+    <tr><td><b>Scapia Federal</b></td><td>Nil</td><td>Lounge needs ₹20,000 spend</td></tr>
+    <tr><td><b>Niyo Global (SBM)</b></td><td>Nil</td><td>Backed by a fixed deposit</td></tr>
+    <tr><td><b>AU Bank ixigo</b></td><td>Nil</td><td>Lifetime-free offer is limited</td></tr>
+    <tr><td><b>IDFC FIRST WOW</b></td><td>Nil</td><td>Needs a ₹20,000 FD</td></tr>
+  </table>
+  {{ m.trap('"Pay in INR?" on the card machine', 'Dynamic Currency Conversion: a 3-7% worse rate, even on a zero-markup card.', 'Always choose CHF. At ATMs, press "without conversion".') }}
+  <div class="g2">
+    <div class="card flat"><div class="h3">Cash</div><p class="small">CHF 50-100 each for huts, toilets, lockers. RBI limit: <b>USD 3,000</b> in notes per trip. Use bank ATMs (UBS, PostFinance).</p></div>
+    <div class="card g flat"><div class="h3">8.1% VAT back</div><p class="small">Spend <b>CHF 300+ in one shop</b>, ask for the tax-free form, get it stamped at the airport <b>before check-in</b>.</p></div>
+  </div>
+  {{ m.src('Trade Brains, zero forex markup cards (11 Feb 2026), check current terms; RBI forex FAQ; BAZG VAT refunds.') }}
+{% endcall %}
+
+{# ================================ 11 PHONE ================================ #}
+{% call m.page('phone', 'cream') %}
+  {{ m.band('05', 'Phone', 'Switzerland is not in the EU. That one fact catches out travellers with "Europe" SIM plans.', 'Saves ' ~ (roam_saving|rupees) ~ ' per person', 'phone') }}
+  <div class="g2">
+    <div class="card g"><div class="h3">Do: Swiss eSIM</div><div class="h2 grn" style="font-size:26px">$9-14</div><p class="small">5 GB for 30 days (Ubigi, Saily, Airalo, Nomad). Plenty for maps, tickets and WhatsApp.</p></div>
+    <div class="card"><div class="h3">Avoid: roaming pack</div><div class="h2" style="font-size:26px">{{ roaming_pack_inr|rupees }}</div><p class="small">Airtel 30-day international pack. Check it even lists Switzerland.</p></div>
+  </div>
+  <ul class="ticks">
+    <li><b>Install the eSIM at home</b> on Wi-Fi, switch it on when you land.</li>
+    <li><b>Read the coverage list.</b> Cheap "EU" eSIMs often exclude Switzerland.</li>
+    <li><b>Keep your Indian SIM in</b> for bank OTPs, with data roaming off.</li>
+    <li><b>Download offline Google Maps</b> for Lucerne and the Jungfrau region.</li>
+  </ul>
+  <div class="card k"><div class="h3" style="color:var(--y)">5 apps before you fly</div>
+    <div class="g2" style="margin-top:6px;gap:6px 12px">
+      <p class="small"><b>SBB Mobile</b>: tickets, platforms, Half Fare prices</p>
+      <p class="small"><b>MeteoSwiss</b>: weather and warnings</p>
+      <p class="small"><b>Google Maps</b>: offline areas saved</p>
+      <p class="small"><b>Google Translate</b>: German + French; camera reads menus</p>
+      <p class="small"><b>Emergency SOS</b> set up on your phone</p>
+    </div></div>
+  {{ m.src('Simbye, best eSIM for Switzerland 2026 (10 Nov 2026); TelecomTalk, Indian roaming packs (1 Aug 2026).') }}
+{% endcall %}
+
+{# ================================ 12 TRAINS 1 ================================ #}
+{% call m.page('trains') %}
+  {{ m.band('06', 'Trains', 'The single biggest saving in this guide. Most Indians buy the Swiss Travel Pass by default. On the classic route it is the costliest way to travel.', 'Saves ' ~ (pass_saving|inr) ~ ' per person', 'train') }}
+  <div class="h3">Your 3 options</div>
+  <div class="stack">
+    <div class="card"><div class="row" style="align-items:baseline"><div class="h3">Swiss Travel Pass</div><div class="h3" style="text-align:right;flex:none">{{ passes.stp[6]|chf }} <span class="small" style="font-family:var(--body);text-transform:none">/ 6 days</span></div></div>
+      <p class="small">Unlimited trains, buses, boats on consecutive days. Free Rigi and 500+ museums. Only <b>25% off Jungfraujoch</b>.</p></div>
+    <div class="card g"><div class="row" style="align-items:baseline"><div class="h3">Swiss Half Fare Card <span class="chip g" style="vertical-align:3px">Winner</span></div><div class="h3" style="text-align:right;flex:none">{{ passes.half_fare|chf }} <span class="small" style="font-family:var(--body);text-transform:none">/ month</span></div></div>
+      <p class="small"><b>50% off</b> every train, bus, boat and most mountain railways for a month. Buy each ticket as you go, at half price.</p></div>
+    <div class="card"><div class="row" style="align-items:baseline"><div class="h3">Pay as you go</div><div class="h3" style="text-align:right;flex:none">per ticket</div></div>
+      <p class="small">Full fare or Supersaver in the SBB app. Saver Day Pass from {{ passes.saver_day_from|chf }}, or {{ passes.saver_day_hf_from|chf }} with Half Fare.</p></div>
+  </div>
+  <div class="row" style="align-items:center;margin-top:2px">
+    <p class="hand" style="font-size:22px">Same trip, same views.<br>{{ (pass_saving*2)|inr }} less for a couple.</p>
+    <div style="flex:none">{{ il.arrow(52, 30) }}</div>
+  </div>
+  {{ m.src('Swiss Travel System price list (1 Jun-31 Dec 2026); Newly Swissed; SBB Saver Day Pass; Travel Switzerland, fare changes Dec 2026.') }}
+{% endcall %}
+
+{# ================================ 13 TRAINS 2 ================================ #}
+{% call m.page('trains2', 'cream') %}
+  <div class="hd"><span class="tag">Trains · the math</span>
+  <h2 class="h2">Leg by leg, one adult</h2></div>
+  <table class="t">
+    <tr><th>Day · leg</th><th class="r">Full</th><th class="r">Half Fare</th><th class="r">6-day pass</th></tr>
+    {% for l in legs %}
+    <tr><td><b>{{ l.day }}</b> · {{ l.name }}{% if l.approx is defined %} ≈{% endif %}</td><td class="r">{{ '%.2f'|format(l.full) }}</td><td class="r">{{ '%.2f'|format(l.full if l.fixed is defined else l.full/2) }}</td><td class="r">{% if l.stp == 0 %}incl.{% else %}{{ '%.2f'|format(l.stp) }}{% if l.approx_stp is defined %} ≈{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+    <tr><td>Card or pass</td><td class="r">none</td><td class="r">{{ '%.2f'|format(passes.half_fare) }}</td><td class="r">{{ '%.2f'|format(passes.stp[6]) }}</td></tr>
+    <tr class="tot"><td>Total, CHF</td><td class="r">{{ '%.2f'|format(full_total) }}</td><td class="r win">{{ '%.2f'|format(hf_total) }}</td><td class="r">{{ '%.2f'|format(stp_total) }}</td></tr>
+    <tr class="tot"><td>In rupees</td><td class="r">{{ full_total|inr }}</td><td class="r win">{{ hf_total|inr }}</td><td class="r">{{ stp_total|inr }}</td></tr>
+  </table>
+  <div class="card g" style="display:flex;gap:12px;align-items:center">
+    <div style="flex:none"><div class="save big">{{ pass_saving|inr }}</div></div>
+    <p class="small">saved per person with the Half Fare Card. The pass is barely cheaper than full fare here: its free trains don't add up on short hops, and it gives only 25% off Jungfraujoch, the costliest ticket.</p>
+  </div>
+  <div class="card flat"><div class="h3">When the Travel Pass wins</div>
+    <p class="small">Add up the full fares of every train, bus and boat in your pass days. The pass wins only above:</p>
+    <div class="row" style="margin-top:6px;gap:6px">{% for d in [3,4,6,8] %}<div class="ctr" style="border:2px solid #000;border-radius:10px;padding:4px 2px"><div style="font-family:var(--disp);font-size:13px">{{ d }} days</div><div class="small"><b>{{ (2*(passes.stp[d]-passes.half_fare))|chf }}</b></div></div>{% endfor %}</div>
+    <p class="small" style="margin-top:6px">This route's transport full fares: about {{ (32+38+34+15.60+73+7)|chf(0) }}. Far below. Long Zermatt, Geneva or Glacier Express days change the math.</p></div>
+  <p class="src">SBB and operator fares; Engelberg-Titlis, Pilatus, Jungfrau Railways price pages; SwissASAP. ≈ = estimate, check the SBB app. The 8-day pass, often sold for 7-day trips, would cost {{ stp8_total|chf(2) }}.</p>
+{% endcall %}
+
+{# ================================ 14 TRAINS 3 ================================ #}
+{% call m.page('trains3') %}
+  <span class="tag">Trains · decide in 60 seconds</span>
+  <div class="stack">
+    <div class="card y flat"><b>1. A long train ride almost every day?</b> (Zermatt, Geneva, Lugano, Glacier or Bernina Express)
+      <div class="g2" style="margin-top:6px"><div class="card flat" style="padding:6px 9px"><b>Yes:</b> run the test on page <span data-ref="trains2"></span>. The pass may win.</div><div class="card flat" style="padding:6px 9px"><b>No:</b> go to 2.</div></div></div>
+    <div class="card y flat"><b>2. Built around Jungfraujoch, Titlis, Schilthorn or Pilatus?</b>
+      <div class="g2" style="margin-top:6px"><div class="card g flat" style="padding:6px 9px"><b>Yes:</b> Half Fare Card. It halves them.</div><div class="card flat" style="padding:6px 9px"><b>Mostly Rigi, lakes, museums:</b> the pass can win.</div></div></div>
+    <div class="card y flat"><b>3. Under 25, or kids under 16?</b>
+      <div class="g2" style="margin-top:6px"><div class="card flat" style="padding:6px 9px"><b>Under 25:</b> Youth Pass is 30% cheaper. Redo the math.</div><div class="card flat" style="padding:6px 9px"><b>Kids 6-15:</b> free with a parent via the free Swiss Family Card.</div></div></div>
+  </div>
+  <div class="h3">Ticket rules</div>
+  <ul class="ticks">
+    <li><b>Buy the Half Fare Card on sbb.ch</b> or SBB Mobile before you fly. It's tied to your passport: carry both.</li>
+    <li><b>Buy before you board.</b> No buying on most trains. Checks are frequent.</li>
+    <li><b>Most trains need no reservation.</b> Exceptions: Glacier and Bernina Express, and the Jungfraujoch summer seat ({{ jungfrau.reservation|chf }}).</li>
+    <li><b>2nd class is clean and comfortable.</b> 1st costs about 60% more.</li>
+    <li><b>Stand in the right platform sector.</b> Trains stop briefly and leave on the minute.</li>
+  </ul>
+  <div class="card g"><div class="h3">Saver Day Pass</div><p class="small">One very long day (Interlaken-Zermatt-Geneva)? Unlimited travel from <b>{{ passes.saver_day_hf_from|chf }}</b> with Half Fare. Prices rise as seats sell: book once dates are fixed.</p></div>
+  {{ m.src('SBB; Switzerlanding, 7 mistakes on Swiss trains.') }}
+{% endcall %}
+
+{# ================================ 15 MOUNTAINS 1 ================================ #}
+{% call m.page('mountains') %}
+  {{ m.band('07', 'Mountains', 'Where Swiss budgets break. Pick two or three, go on clear days, use the right discount.', 'Half Fare halves Jungfraujoch', 'mountain') }}
+  <table class="t">
+    <tr><th>Mountain, return</th><th class="r">Full</th><th class="r">Half Fare</th><th class="r">Pass</th></tr>
+    {% for mt in mountains %}
+    <tr><td><b>{{ mt.name }}</b><br><span class="tiny">{{ mt.note }}</span></td>
+      <td class="r">{% if mt.full %}{{ '%.2f'|format(mt.full) }}{% else %}–{% endif %}</td>
+      <td class="r">{% if mt.hf is number %}{{ '%.2f'|format(mt.hf) }}{% else %}{{ mt.hf }}{% endif %}</td>
+      <td class="r">{% if mt.stp == 0 %}<span class="chip g">Free</span>{% else %}{{ '%.2f'|format(mt.stp) }}{% if mt.approx_stp is defined %} ≈{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="g2" style="gap:7px">
+    <div class="card flat" style="padding:7px 10px"><b>Snow guaranteed, "Top of Europe"</b><br><span class="small">Jungfraujoch, 3,454 m</span></div>
+    <div class="card flat" style="padding:7px 10px"><b>Glacier + bridge at half the price</b><br><span class="small">Titlis, 3,020 m</span></div>
+    <div class="card flat" style="padding:7px 10px"><b>Bond-film summit, 360° view</b><br><span class="small">Schilthorn, 2,970 m</span></div>
+    <div class="card flat" style="padding:7px 10px"><b>Gentle, for elders</b><br><span class="small">Rigi, free with the pass</span></div>
+  </div>
+  {{ m.src('Jungfrau Railways / SwissASAP; MySwissAlps; Engelberg-Titlis; Pilatus; MySwitzerland. CHF, adult, 2026. ≈ = estimate.') }}
+{% endcall %}
+
+{# ================================ 16 MOUNTAINS 2 ================================ #}
+{% call m.page('mountains2', 'cream') %}
+  <div class="hd"><span class="tag">Mountains · Jungfraujoch playbook</span>
+  <h2 class="h2">Don't pay {{ jungfrau.summer_full|chf(0) }} to see fog</h2></div>
+  <ul class="nums">
+    <li><b>7 am: check the summit webcam</b> on jungfrau.ch. Cloud on top? Swap with your valley day.</li>
+    <li><b>Take the first trains.</b> Clearer, quieter, and a Good Morning discount (May to Oct).</li>
+    <li><b>Book the seat</b> ({{ jungfrau.reservation|chf }}, compulsory 1 May to 31 Oct).</li>
+    <li><b>Up one way, down the other.</b> Up via Grindelwald and the Eiger Express, down via Wengen. Same price, double the views.</li>
+    <li><b>Staying in Grindelwald?</b> Start there, from {{ jungfrau.grindelwald_from|chf(2) }}.</li>
+    <li><b>Food on top:</b> Restaurant Bollywood serves Indian food at 3,454 m. Carry snacks anyway.</li>
+  </ul>
+  <div class="card k"><div class="row" style="align-items:center;gap:12px"><div style="flex:none">{{ il.draw('warning', 70) }}</div>
+    <div><div class="h3" style="color:var(--y)">3,454 m is serious</div><p class="small">A third less oxygen. Headache and breathlessness are common, especially for elders. <b>Walk slowly, drink water, skip heavy meals before going up.</b> Heart or lung condition? Ask a doctor first; Titlis or Rigi are gentler. Sunglasses and SPF 50: snow glare burns.</p></div></div></div>
+  <div class="g2">
+    <div class="card g"><div class="h3">Winter trick</div><p class="small">November to April, Jungfraujoch costs {{ jungfrau.winter_full|chf(2) }}: <b>{{ jj_diff|inr }} less</b> per person.</p></div>
+    <div class="card"><div class="h3">Free souvenir</div><p class="small">Ask for the Jungfrau "passport" booklet at regional ticket counters.</p></div>
+  </div>
+  {{ m.src('Jungfrau Railways (prices, Good Morning Ticket, Restaurant Bollywood); Switzerlanding, Jungfraujoch mistakes.') }}
+{% endcall %}
+
+{# ================================ 17 STAY ================================ #}
+{% call m.page('stay') %}
+  {{ m.band('08', 'Stay', 'Two bases, refundable bookings, and a hotel that gives a guest card.', 'Guest card = free local buses', 'house') }}
+  <div class="g4">
+    {{ m.stat('35-65', 'CHF, hostel bed') }}
+    {{ m.stat('100-180', 'CHF, budget double', 'y') }}
+    {{ m.stat('180-280', 'CHF, 3-star double') }}
+    {{ m.stat('2-6', 'CHF tax per person per night') }}
+  </div>
+  <div class="card g"><div class="h3">Ask for the guest card at check-in</div><p class="small">Your tourist tax buys it. One night or more gets <b>free local transport</b> in Interlaken, Bern, Basel, Lausanne, Montreux, Ticino and more. Many travellers never ask.</p></div>
+  <div class="h3">Cheaper bases</div>
+  <ul class="ticks">
+    <li><b>Interlaken:</b> Unterseen and Matten next door, same buses, often cheaper.</li>
+    <li><b>Lucerne:</b> near the station, or Kriens and Emmenbrücke, 10 minutes out.</li>
+    <li><b>Zurich:</b> one night near Zürich HB or the airport.</li>
+  </ul>
+  <div class="h3">Booking rules</div>
+  <ul class="boxes">
+    <li><b>Free cancellation</b> until the visa is approved.</li>
+    <li><b>Room with a kettle or kitchenette.</b> It makes the food plan on page <span data-ref="food"></span> effortless.</li>
+    <li><b>Family of 4?</b> Apartments beat two small doubles.</li>
+    <li><b>Check the tax line</b>: "Kurtaxe" is often extra.</li>
+    <li><b>Pay only inside the platform.</b> Never by transfer or chat link.</li>
+  </ul>
+  {{ m.src('Tour Switzerland, travel budget (25 Nov 2026); MySwitzerland, guest cards; Interlaken Tourism.') }}
+{% endcall %}
+
+{# ================================ 18 FOOD OPENER ================================ #}
+<section class="page yel" id="food">
+  <div class="hd"><span class="tag">Chapter 09 · Food</span>
+  <div class="h2" style="font-size:24px;margin-top:4px">Wahan khaoge kya?</div>
+  <h2 class="h1" style="font-size:52px">Dinner is the hidden budget killer</h2></div>
+  <p class="lead">In Switzerland, even a cheap sit-down meal costs {{ fp.compare[1].range }}. An Indian curry with naan is about {{ fp.compare[2].chf|chf }}. Twice a day, for two people, for a week, it adds up faster than any mountain ticket.</p>
+  <div class="row" style="align-items:center;gap:6px;margin-top:4px">
+    <div class="card ctr" style="padding:10px 8px">
+      <div style="display:flex;justify-content:center">{{ il.draw('plate', 118) }}</div>
+      <div class="h3" style="margin-top:4px">Eat out</div>
+      <div class="h2" style="font-size:30px">{{ (cmp.chf*rate)|rupees }}</div>
+      <p class="small">one {{ cmp.short|lower }} meal ({{ cmp.chf|chf }})</p>
+    </div>
+    <div style="flex:none;font-family:var(--disp);font-size:24px">vs</div>
+    <div class="card g ctr" style="padding:10px 8px">
+      <div style="display:flex;justify-content:center">{{ il.draw('pack', 118) }}</div>
+      <div class="h3" style="margin-top:4px">From your bag</div>
+      <div class="h2 grn" style="font-size:30px">{{ fp.pack_inr|rupees }}</div>
+      <p class="small">one ready meal, hot in 10 minutes</p>
+    </div>
+  </div>
+  <div class="card k" style="display:flex;align-items:center;gap:14px">
+    <div style="flex:1">
+      <div class="h3" style="color:var(--y)">2 people · 7 days · 1 meal a day</div>
+      <p class="small" style="margin-top:3px">{{ meals }} meals from your bag instead of {{ meals }} {{ cmp.short|lower }} meals.</p>
+    </div>
+    <div class="save big" style="flex:none">{{ food_save_couple|rupees }}</div>
+  </div>
+  <p class="hand" style="font-size:22px;margin-top:2px">No restaurant hunt after a 12-hour mountain day, either.</p>
+  <div class="pf"><span>{{ brand.name|upper }} · {{ meta.country|upper }} PAISA-BACHAO GUIDE</span><span class="pn"></span></div>
+</section>
+
+{# ================================ 19 FOOD MATH ================================ #}
+{% call m.page('foodmath') %}
+  <div class="hd"><span class="tag">Food · the math, openly</span>
+  <h2 class="h2">What {{ meals }} meals cost two people</h2></div>
+  <p class="body">One meal a day per person (usually dinner) from your bag. Breakfast and lunch stay as normal. Here is the saving against three ways people usually eat:</p>
+  <table class="t">
+    <tr><th>Instead of...</th><th class="r">Per meal</th><th class="r">{{ meals }} meals</th><th class="r">You keep</th></tr>
+    {% for c in fp.compare %}
+    <tr><td><b>{{ c.name }}</b><br><span class="tiny">{{ c.range }}{% if c.approx is defined %} ≈{% endif %}</span></td><td class="r">{{ (c.chf*rate)|rupees }}</td><td class="r">{{ (meals*c.chf*rate)|rupees }}</td><td class="r win">{{ (meals*(c.chf*rate - fp.pack_inr))|rupees }}</td></tr>
+    {% endfor %}
+    <tr class="tot"><td>Your packs: {{ meals }} x {{ fp.pack_inr|rupees }}</td><td class="r">{{ fp.pack_inr|rupees }}</td><td class="r">{{ packs_cost|rupees }}</td><td class="r"></td></tr>
+  </table>
+  <div class="card" style="padding:12px">
+    <div class="bars">
+      <div class="bar"><span>Eating out ({{ cmp.short|lower }})</span><span class="track"><span class="fill" style="display:block;width:100%"></span></span><span class="amt">{{ eatout_cost|rupees }}</span></div>
+      <div class="bar food"><span>From your bag</span><span class="track"><span class="fill" style="display:block;width:{{ (packs_cost/eatout_cost*100)|round(1) }}%"></span></span><span class="amt">{{ packs_cost|rupees }}</span></div>
+    </div>
+  </div>
+  <div class="g3">
+    {{ m.stat(food_low|rupees, 'kept, even against the supermarket canteen') }}
+    {{ m.stat(food_save_couple|rupees, 'kept against a budget restaurant (our headline)', 'g') }}
+    {{ m.stat(food_high|rupees, 'kept against an Indian restaurant', 'y') }}
+  </div>
+  <div class="card c flat"><div class="h3">Fair play</div>
+    <p class="small">The pack price is the low end of {{ brand.name }}'s ₹250 to ₹300 a meal (the Swiss-safe packs on the next page cost ₹99 to ₹249). Cooking dal-chawal in an apartment kitchen saves money too; packs win when you have no kitchen, no time or no energy. A kettle (₹{{ fp.kettle_inr }}) pays for itself on the first meal.</p></div>
+  <p class="src">Restaurant prices: Wego, "Is Switzerland expensive?" 2026 (casual main CHF 25-40); Tour Switzerland budget guide (Nov 2026; Coop/Migros restaurants CHF 12-18, budget mains CHF 15-25). ₹ at {{ rate }}/CHF.</p>
+{% endcall %}
+
+{# ================================ 20 FOOD BAG ================================ #}
+{% call m.page('foodbag', 'cream') %}
+  <div class="hd"><span class="tag">Food · what you can carry in</span>
+  <h2 class="h2">Swiss customs: dairy stays home</h2></div>
+  {{ m.trap('Banned for travellers from India', 'Switzerland\'s food safety office bans milk products and animal fats from non-EU countries. Ready meals count if they contain any.', 'No butter, cheese, paneer, cream, ghee or milk in anything you pack. Read the ingredient line on every pack.') }}
+  <div class="h3">Dairy-free {{ brand.name }} packs that pass</div>
+  <div class="g3" style="gap:7px">
+    {% for p in fp.swiss_ok %}
+    <div class="pack"><img src="{{ asset }}/img/packs/{{ p.img }}.webp" alt="{{ p.name }}" style="height:98px;width:auto;margin:0 auto">
+      <div class="n">{{ p.name }}{% if p.jain is defined %} <span class="chip y" style="font-size:8px;padding:0 4px">Jain</span>{% endif %}</div><div class="p">₹{{ p.inr }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="card flat" style="padding:8px 11px"><b class="small">Leave at home:</b> <span class="small">{{ fp.stay_home|join(' · ') }}.</span></div>
+  <div class="row" style="gap:8px">
+    <div class="card g flat ctr" style="padding:8px"><div class="h2 grn" style="font-size:24px">{{ '%.1f'|format(pack_kg) }} kg</div><p class="tiny" style="color:#000">{{ meals }} packs, dry weight</p></div>
+    <div class="card flat ctr" style="padding:8px"><div class="h2" style="font-size:24px">12 months</div><p class="tiny" style="color:#000">shelf life, sealed</p></div>
+    <div class="card flat ctr" style="padding:8px"><div class="h2" style="font-size:24px">Sealed</div><p class="tiny" style="color:#000">keep the original pack</p></div>
+  </div>
+  <p class="src">FSVO, foods brought into Switzerland by travellers (composite foods with milk are not exempt). Ingredients from surtiflavour.com product pages, checked {{ meta.verified_on }}. Recipes can change: the label on your pack is what counts.</p>
+{% endcall %}
+
+{# ================================ 21 FOOD HOW ================================ #}
+{% call m.page('foodhow') %}
+  <div class="hd"><span class="tag">Food · hot water, anywhere</span>
+  <h2 class="h2">10 minutes, one cup of hot water</h2></div>
+  <div class="g4">
+    {% for n, t in [('1','Open, remove the small oxygen sachet'),('2','Add hot water to the line on the pack'),('3','Stir 5 minutes'),('4','Rest 5 minutes. Eat.')] %}
+    <div class="card ctr" style="padding:8px 6px"><div style="width:30px;height:30px;margin:0 auto;border-radius:50%;background:var(--y);border:2px solid #000;display:grid;place-items:center;font-family:var(--disp);font-size:15px">{{ n }}</div><p class="small" style="margin-top:6px;font-weight:700">{{ t }}</p></div>
+    {% endfor %}
+  </div>
+  <div class="h3">Where the hot water comes from</div>
+  <div class="stack">
+    <div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:none">{{ il.draw('kettle', 64) }}</div><p class="small"><b>Room kettle.</b> Many Swiss rooms have one. Filter for "kettle" or "kitchenette" when booking.</p></div>
+    <div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:none">{{ il.draw('chat', 64) }}</div><p class="small"><b>Ask reception.</b> Show this: <b>"Heisses Wasser, bitte"</b> (HY-sez VASS-er, BIT-uh) or in French <b>"De l'eau chaude, s'il vous plaît"</b>.</p></div>
+    <div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:none">{{ il.draw('water', 64) }}</div><p class="small"><b>Station and train cafes</b> sell hot water with tea. A travel flask filled at breakfast stays hot for a mountain-top lunch.</p></div>
+  </div>
+  <div class="card y"><div class="h3">Plug check</div><p class="small">Switzerland uses <b>Type J</b> sockets, 230 V like India. Indian 2-pin plugs fit; <b>3-pin plugs need an adapter</b>. Carrying a kettle? Check its plug before you fly.</p></div>
+  <div class="card g flat"><div class="h3">Packing the bag</div><p class="small">Count <b>1 pack per person per day</b>, plus 2 spare for a delayed train or a late check-in. Split packs between two bags in case one goes missing. Add khakhra for train snacks.</p></div>
+  <p class="src">Preparation steps from the {{ brand.name }} brand guide. Water quantity is printed on each pack.</p>
+{% endcall %}
+
+{# ================================ 22 EATING OUT ================================ #}
+{% call m.page('eatout', 'cream') %}
+  <div class="hd"><span class="tag">Food · eating out as a vegetarian</span>
+  <h2 class="h2">Where non-veg hides</h2></div>
+  <div class="g2" style="gap:8px">
+    {% for t, w in [
+      ('Soups','Usually meat or chicken stock (Bouillon). Barley soup often has meat.'),
+      ('Rösti','Can be fried in lard; often served with bacon or egg.'),
+      ('Älplermagronen','Alpine macaroni, usually with bacon. Say "ohne Speck".'),
+      ('Fondue and raclette','Most traditional cheese uses calf rennet. Fondue has wine and kirsch.'),
+      ('Bread and pasta','Zopf is brushed with egg. Pasta is often egg pasta; Spätzli has egg.'),
+      ('Desserts','Gelatine in mousse, panna cotta, gummies. Red sweets may use carmine (E120).')] %}
+    <div class="trap" style="padding:7px 10px 7px 23px"><div class="t">{{ t }}</div><div class="w">{{ w }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="card g flat"><div class="h3">Usually safe</div><p class="small">Birchermüesli, plain bread, fruit, vinaigrette salads, Swiss chocolate bars, pizza margherita (rennet aside), Indian and Thai veg dishes.</p></div>
+  <div class="card flat"><div class="h3">The cheese question</div><p class="small">Rennet needn't be declared on Swiss labels. Look for the <b>V-Label</b> or <b>"mikrobielles Lab"</b> (microbial rennet). "Tierisches Lab" = animal rennet.</p></div>
+  <div class="h3">Supermarkets: your best friend</div>
+  <ul class="ticks">
+    <li><b>Coop and Migros</b>: salads and wraps CHF 4-9, hot self-service meals <b>CHF 12-18</b>. Look for V-Label and Migros V-Love.</li>
+    <li><b>Cheapest:</b> Denner, Aldi, Lidl for fruit, bread, yoghurt, juice.</li>
+    <li><b>Evening:</b> 25-50% stickers before closing. <b>Sundays:</b> shops shut except stations.</li>
+  </ul>
+  {{ m.src('Swissveg (rennet, V-Label); Migros; Tour Switzerland budget guide; MySwitzerland business hours.') }}
+{% endcall %}
+
+{# ================================ 23 LABELS + PLACES ================================ #}
+{% call m.page('labels') %}
+  <span class="tag">Food · read a label in 10 seconds</span>
+  <table class="t">
+    <tr><th>On the pack (German)</th><th>Means</th><th class="c"></th></tr>
+    {% for de, en, ok in [
+      ('vegetarisch · vegan · Vegi','vegetarian · vegan','g'),
+      ('mikrobielles Lab','microbial rennet','g'),
+      ('Fleisch · Rind · Schwein · Huhn / Poulet','meat · beef · pork · chicken','x'),
+      ('Fisch · Sardellen · Thon','fish · anchovy · tuna','x'),
+      ('Speck · Schinken · Wurst · Schmalz','bacon · ham · sausage · lard','x'),
+      ('Bouillon · Brühe · Fond','stock (ask: meat or veg?)','x'),
+      ('Gelatine · tierisches Lab · E120','gelatine · animal rennet · carmine','x'),
+      ('Ei · Eier · Eiweiss','egg · eggs · egg white','e'),
+      ('Zwiebeln · Knoblauch · Kartoffeln','onion · garlic · potato','j')] %}
+    <tr><td><b>{{ de }}</b></td><td>{{ en }}</td><td class="c">{% if ok=='g' %}<span class="chip g">OK</span>{% elif ok=='x' %}<span class="chip k">No</span>{% elif ok=='e' %}<span class="chip y">Egg</span>{% else %}<span class="chip y">Jain</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="tiny" style="color:#000"><b>French areas</b> (Geneva, Montreux): viande (meat), porc, poulet, poisson, œuf (egg), gélatine, bouillon, lardons (bacon), oignon, ail.</p>
+  <div class="h3">Places that work for vegetarians and Jains</div>
+  <table class="t">
+    <tr><th>Place</th><th>Why go</th></tr>
+    <tr><td><b>Hiltl</b>, Zurich</td><td>World's oldest veg restaurant (1898). Buffet CHF 5.90/100 g. Menu marks onion and garlic.</td></tr>
+    <tr><td><b>tibits</b>, 5 cities</td><td>Veg buffet by weight, created with the Hiltl family.</td></tr>
+    <tr><td><b>Krishna Tempel</b>, Zurich</td><td>Sunday feast from 3 pm. Traditionally no onion or garlic: confirm.</td></tr>
+    <tr><td><b>Kanchi</b>, Lucerne</td><td>Separate Jain menu, lunch buffet.</td></tr>
+    <tr><td><b>Chotivala</b>, Interlaken</td><td>Pure-veg Indian; Jain food reported.</td></tr>
+    <tr><td><b>Taj Palace</b>, Interlaken</td><td>Adapts dishes for Jain diners.</td></tr>
+    <tr><td><b>Bollywood</b>, Jungfraujoch</td><td>Indian self-service at 3,454 m.</td></tr>
+  </table>
+  <p class="src">Hiltl menu (May 2026); HappyCow; Krishna Tempel; My Europe Days; Pickyourtrail; Tripadvisor (Oct 2026). Restaurants change: check Google Maps "open now" and recent reviews before you walk.</p>
+{% endcall %}
+
+{# ================================ 24 JAIN + PHRASES ================================ #}
+{% call m.page('phrases', 'cream') %}
+  <span class="tag">Food · Jain travellers and phrases</span>
+  <div class="card y"><div class="h3">Jain checklist</div>
+    <ul class="ticks" style="margin-top:5px">
+      <li>Say clearly: <b>no onion, no garlic, no potatoes or other root vegetables.</b> Indian restaurants here are used to it.</li>
+      <li>Skip rösti, raclette (served with potatoes) and most soups.</li>
+      <li>Jain packs that pass Swiss customs: <b>Jain Poha, Jain Schezwan Rice, Jain Gravy Manchurian</b>, plus khakhra.</li>
+      <li>Eating before sunset? June sunsets are near 9 pm: make lunch the main meal.</li>
+    </ul></div>
+  <div class="h3">Phrases that protect your plate (German)</div>
+  <div class="stack">
+    {{ m.phrase('Ich esse vegetarisch. Kein Fleisch, kein Fisch.', 'ish ESS-uh veh-geh-TAH-rish. kyne flysh, kyne fish', 'I eat vegetarian. No meat, no fish.') }}
+    {{ m.phrase('Auch keine Eier, bitte.', 'owkh KY-nuh EYE-er, BIT-uh', 'Also no eggs, please.') }}
+    {{ m.phrase('Ist das mit Fleischbrühe gekocht?', 'ist das mit FLYSH-brew-uh guh-KOKHT', 'Is this cooked with meat stock?') }}
+    {{ m.phrase('Ohne Zwiebeln und ohne Knoblauch, bitte.', 'OH-nuh TSVEE-beln oont OH-nuh KNOHB-lowkh', 'Without onion and garlic, please.') }}
+    {{ m.phrase('Keine Kartoffeln oder Wurzelgemüse.', 'KY-nuh kar-TOFF-eln OH-der VOOR-tsel-geh-mue-zuh', 'No potatoes or root vegetables.') }}
+    {{ m.phrase('Ein Glas Leitungswasser, bitte.', 'ine glahs LYE-toongs-vass-er', 'A glass of tap water, please.') }}
+  </div>
+  <div class="h3">French</div>
+  <div class="g2" style="gap:7px">
+    {{ m.phrase('Je suis végétarien(ne). Sans viande, sans œufs.', 'zhuh swee vay-zhay-tar-YAN, sahn vee-AHND, sahn zuh', 'Vegetarian. No meat, no eggs.') }}
+    {{ m.phrase('Sans oignon ni ail, s\'il vous plaît.', 'sahn zon-YOHN nee eye, seel voo PLAY', 'No onion or garlic, please.') }}
+  </div>
+  <p class="src">Full-page cards to show the waiter: next two pages.</p>
+{% endcall %}
+
+{# ================================ 25-26 WAITER CARDS ================================ #}
+{% for lang in ['de', 'fr'] %}
+<section class="page show"{% if loop.first %} id="cards"{% endif %}>
+  <div class="top"><span class="tag">Show this to the waiter · {{ 'German' if lang == 'de' else 'French' }}</span>{{ il.draw('plate', 70) }}</div>
+  {% if lang == 'de' %}
+  <h2 class="h1" style="font-size:54px">Vegetarisch, bitte</h2>
+  <div class="card" style="padding:18px 18px"><div class="big">Guten Tag! Ich esse <b>streng vegetarisch</b>.<br><br>Bitte <b>kein Fleisch, kein Fisch</b>, keine Meeresfrüchte, <b>keine Fleisch- oder Hühnerbrühe</b>, kein Speck, kein Schinken, <b>keine Gelatine</b> und <b>keine Eier</b>.<br><br>Was können Sie mir empfehlen? Vielen Dank!</div></div>
+  <p class="small"><b>English:</b> Hello! I eat strictly vegetarian. Please no meat, fish or seafood, no meat or chicken stock, no bacon or ham, no gelatine and no eggs. What can you recommend? Thank you!</p>
+  <div class="card y" style="padding:14px 16px"><div class="h3">Jain add-on</div><p style="font-size:17px;font-weight:700;line-height:1.35;margin-top:4px">Zusätzlich: keine Zwiebeln, kein Knoblauch, keine Kartoffeln, keine Karotten und kein anderes Wurzelgemüse.</p><p class="small" style="margin-top:4px">Also: no onion, garlic, potatoes, carrots or other root vegetables.</p></div>
+  {% else %}
+  <h2 class="h1" style="font-size:48px">Végétarien, s'il vous plaît</h2>
+  <div class="card" style="padding:18px 18px"><div class="big">Bonjour ! Je suis <b>strictement végétarien</b>.<br><br>S'il vous plaît : <b>pas de viande, pas de poisson</b>, pas de fruits de mer, <b>pas de bouillon de viande ou de poulet</b>, pas de lardons, pas de jambon, <b>pas de gélatine</b> et <b>pas d'œufs</b>.<br><br>Que me conseillez-vous ? Merci beaucoup !</div></div>
+  <p class="small"><b>English:</b> Hello! I am strictly vegetarian. Please no meat, fish or seafood, no meat or chicken stock, no bacon or ham, no gelatine and no eggs. What do you recommend? Thank you!</p>
+  <div class="card y" style="padding:14px 16px"><div class="h3">Jain add-on</div><p style="font-size:17px;font-weight:700;line-height:1.35;margin-top:4px">En plus : pas d'oignon, pas d'ail, pas de pommes de terre, pas de carottes ni autres légumes racines.</p><p class="small" style="margin-top:4px">Also: no onion, garlic, potatoes, carrots or other root vegetables.</p></div>
+  {% endif %}
+  <p class="hand mt-auto" style="font-size:22px">Tip: screenshot this page and turn your screen brightness up.</p>
+  <div class="pf"><span>{{ brand.name|upper }} · {{ meta.country|upper }} PAISA-BACHAO GUIDE</span><span class="pn"></span></div>
+</section>
+{% endfor %}
+
+{# ================================ 27 FREE ================================ #}
+{% call m.page('free') %}
+  {{ m.band('10', 'Switzerland for ₹0', 'Waterfalls, old towns, lake promenades, viewpoints. Fill evenings and valley days with these.', 'Fountain water: ' ~ (water_chf|inr) ~ ' kept', 'falls') }}
+  <div class="stack">
+    {% for city, things in [
+      ('Lucerne','Chapel Bridge (before 8:30 am), Lion Monument, Musegg Wall towers, lake promenade facing Pilatus.'),
+      ('Interlaken + Lauterbrunnen','Staubbach Falls (about 300 m), the valley walk, paragliders landing on Höhematte, Lake Brienz shore.'),
+      ('Bern','Bear Park, Rosengarten view, Zytglogge clock, free Federal Palace tours when parliament is out.'),
+      ('Zurich','Lindenhof viewpoint, Old Town lanes, lakeside, Kunsthaus collection free on Wednesdays.'),
+      ('Geneva','Jet d\'Eau, Reformation Wall, Palais des Nations park, art museum free first Sunday.')] %}
+    <div class="card flat" style="display:grid;grid-template-columns:120px 1fr;gap:10px;padding:8px 11px"><div class="h3">{{ city }}</div><p class="small">{{ things }}</p></div>
+    {% endfor %}
+  </div>
+  <div class="card g"><div class="h3">Water is free and excellent</div><p class="small">Tap water is safe. Town fountains are drinking water unless marked "Kein Trinkwasser". Carry a bottle each. In restaurants ask for "Leitungswasser".</p></div>
+  {{ m.src('Tour Switzerland, free things in every Swiss city (2026).') }}
+{% endcall %}
+
+{# ================================ 28-29 ITINERARY ================================ #}
+{% set days = [
+  (1, 'Land in Zurich, train to Lucerne', 'Train from under the terminal (1 hour). Walk the old town: Chapel Bridge, Lion Monument, lake promenade.', 'CHF 16', 'Bag meal in the hotel'),
+  (2, 'Titlis: glacier and Cliff Walk', 'Train to Engelberg (43 min), cable cars up. Leave by 8 am to beat tour groups. Coop lunch.', 'CHF 70 ≈', 'Bag meal'),
+  (3, 'Pilatus, then to Interlaken', 'Boat, the world\'s steepest cogwheel up, cable car down (May-Oct). Afternoon Luzern-Interlaken Express. Winter: Rigi.', 'CHF 76.90', 'Kanchi (Jain menu) at lunch'),
+  (4, 'Jungfraujoch: Top of Europe', '7 am webcam check. Clear? First trains up via Grindelwald, down via Wengen. Cloudy? Swap with day 5.', 'CHF 145.60', 'Bag meal: you\'ll be tired'),
+  (5, 'Lauterbrunnen: the free day', 'Staubbach Falls and the valley floor. Optional: Mürren and Schilthorn (+ CHF 57.50 with Half Fare).', 'CHF 7.80 ≈', 'Bag meal by Lake Brienz'),
+  (6, 'Bern, then Zurich', 'Break the journey in Bern at no extra fare: arcades, Bear Park, Rosengarten. Evening to Zurich.', 'CHF 36.50', 'Hiltl buffet, a treat'),
+  (7, 'Zurich, fly home', 'Lindenhof, lakeside, last chocolate (CHF 300+ in one shop? VAT form, stamped before check-in).', 'CHF 3.50 ≈', 'Bag meal before the airport')] %}
+{% for chunk in [days[:4], days[4:]] %}
+{% call m.page('itinerary' if loop.first else 'itinerary2', 'cream') %}
+  {% if loop.first %}
+  {{ m.band('11', '7-day plan', 'Two bases, three mountain days, one free valley day. Per adult with the Half Fare Card, summer.', 'Transport: ' ~ (hf_total|inr) ~ ' all in', 'map') }}
+  {% else %}
+  <span class="tag">7-day plan · continued</span>
+  {% endif %}
+  <div class="stack">
+  {% for n, t, d, cost, food in chunk %}
+    <div class="day"><div class="dn">DAY<b>{{ n }}</b></div><div><h4>{{ t }}</h4><p>{{ d }}</p>
+      <div class="meta"><span class="chip y">Transport {{ cost }}</span><span class="chip {{ 'g' if 'Bag' in food else '' }}">Dinner: {{ food }}</span></div></div></div>
+  {% endfor %}
+  </div>
+  {% if not loop.first %}
+  <div class="card g"><div class="h3">The food rhythm</div><p class="small">5 dinners from your bag, 2 out as a treat (Kanchi, Hiltl). That keeps the saving and still gives you two great meals. Breakfast at the hotel or Coop; lunch at Coop or Migros.</p></div>
+  <div class="card flat"><div class="h3">Two ways to change it</div><p class="small"><b>Adding Zermatt and Geneva (9-10 days)?</b> Redo the pass test on page <span data-ref="trains2"></span>. <b>Travelling with elders?</b> Swap Pilatus for Rigi and keep a rest morning after Jungfraujoch.</p></div>
+  {% endif %}
+{% endcall %}
+{% endfor %}
+
+{# ================================ 30 BUDGET ================================ #}
+{% call m.page('budget') %}
+  {{ m.band('12', 'The full budget', 'One person, visa to the last train: the smart way versus the way most first trips go.', 'Smart: ' ~ lakh(smart_total_inr), 'coins') }}
+  <table class="t">
+    <tr><th>Per adult, 7 days</th><th class="r">Smart</th><th class="r">Typical</th></tr>
+    <tr><td>Return flight</td><td class="r">{{ flights.smart_inr|rupees }}</td><td class="r">{{ flights.typical_inr|rupees }}</td></tr>
+    <tr><td>Visa + VFS (+ add-ons, agent)</td><td class="r">{{ visa_inr|rupees }}</td><td class="r">{{ (visa_inr + visa.combo_inr + 5000)|rupees }}</td></tr>
+    <tr><td>Travel insurance</td><td class="r">{{ visa.insurance_inr|rupees }}</td><td class="r">{{ visa.insurance_inr|rupees }}</td></tr>
+    <tr><td>Mobile data</td><td class="r">{{ esim_inr|rupees }}</td><td class="r">{{ roaming_pack_inr|rupees }}</td></tr>
+    <tr><td>Trains + mountains</td><td class="r">{{ hf_total|inr }}</td><td class="r">{{ stp_total|inr }}</td></tr>
+    <tr><td>Hotels, 6 nights, sharing</td><td class="r">{{ stay_pp|inr }}</td><td class="r">{{ (stay.nights * (100 + stay.tourist_tax_pp_night))|inr }}</td></tr>
+    <tr><td>Food in Switzerland</td><td class="r">{{ food_smart|inr }}</td><td class="r">{{ food_typical|inr }}</td></tr>
+    <tr><td>Meals from your bag (7)</td><td class="r">{{ (fp.nights*fp.pack_inr)|rupees }}</td><td class="r">–</td></tr>
+    <tr><td>Water, extras, souvenirs</td><td class="r">{{ extras_chf|inr }}</td><td class="r">{{ (100 + water_chf)|inr }}</td></tr>
+    <tr><td>Card markup (4.13%)</td><td class="r">₹0</td><td class="r">{{ (typical_chf * rate * fx_cost)|rupees }}</td></tr>
+    <tr class="tot"><td>Total per person</td><td class="r win">{{ smart_total_inr|rupees }}</td><td class="r">{{ typical_total_inr|rupees }}</td></tr>
+  </table>
+  <div class="card c flat"><div class="h3">Family of 4: five charges to plan for</div><p class="small">Tourist tax (CHF 72), Jungfraujoch seats (CHF 40), bottled water if you don't refill (about CHF 168 a week), a regular card's 4.13% on CHF 4,000 (CHF 165), four roaming packs ({{ (4*roaming_pack_inr)|rupees }}). About <b>{{ (280*rate + 0.0413*4000*rate + 4*roaming_pack_inr)|rupees }}</b>, most of it avoidable.</p></div>
+  <p class="src"><b>Smart:</b> flight booked 2-4 months ahead; CHF {{ stay.room_per_night }} double shared; CHF {{ food.smart_per_day }}/day food (breakfast, Coop lunch, snacks) + one bag meal a day. <b>Typical:</b> late booking, ₹5,000 visa agent, 6-day pass, CHF 100/night, CHF {{ food.typical_per_day }}/day restaurants, bottled water, roaming, regular card.</p>
+{% endcall %}
+
+{# ================================ 31-32 SCAMS ================================ #}
+{% set scams = [
+  ('Theft on trains and at stations', 'High', 'India\'s embassy in Bern warns of rising thefts from Indian tourists in summer. Risk: airport trains, racks by doors, viewpoints.', 'Passport and cards in a zipped inner pocket. Bags in sight, zips locked.'),
+  ('Riding without a valid ticket', 'High', 'CHF 90 to 160 fine plus the fare. "I\'m a tourist" is not accepted.', 'Buy before boarding. Half Fare holders carry card + passport.'),
+  ('"Pay in INR?" at machines', 'High', 'A 3-7% worse rate, sold as convenience.', 'Always CHF. Decline conversion at ATMs.'),
+  ('"Guaranteed visa slot" sellers', 'High', 'Thousands charged for free VFS slots. Some vanish.', 'Book only on the official VFS site.'),
+  ('Fake ticket websites', 'Medium', 'Look-alike sites sell Jungfraujoch, Titlis or passes at a markup, or not at all.', 'Buy on sbb.ch, jungfrau.ch, titlis.ch, pilatus.ch.'),
+  ('Fake apartments, chat payment links', 'Medium', 'Too-cheap listings, or "pay me outside the platform".', 'Pay only inside major booking platforms.'),
+  ('Tour-group shopping stops', 'Medium', 'Watch and souvenir shops that pay the guide.', 'Compare online. CHF 300+? Ask for the tax-free form.'),
+  ('Roaming bill shock', 'Medium', 'Roaming left on, or an "EU" eSIM without Switzerland.', 'Swiss eSIM; Indian roaming off.'),
+  ('Foggy-summit regret', 'Medium', 'CHF 200+ for a mountain inside a cloud.', '7 am webcam; keep a flexible day.'),
+  ('Dairy confiscated at customs', 'Medium', 'Ghee, paneer, butter and milk-based ready meals are banned from India.', 'Dairy-free packs only (page ' ~ '<span data-ref="foodbag"></span>' ~ ').'),
+  ('Car-rental fines', 'Medium', 'Speed cameras everywhere; strict parking.', 'Use trains. Driving? Buy the vignette, obey limits.'),
+  ('Hidden hotel tax', 'Low', 'CHF 2-6 per person per night, often not in the online price.', 'Check the tax line; ask for the guest card.'),
+  ('Airport taxis', 'Low', 'Many times the train fare.', 'Train from under the terminal: 10-12 min to the city.'),
+  ('Poor-rate exchange kiosks', 'Low', 'Weak rates plus fees at airports and tourist streets.', 'Zero-markup card; small bank-ATM withdrawals.'),
+  ('Fake "police" checking wallets', 'Low', 'Rare: plain-clothes "officers" ask to inspect your cash.', 'Real police don\'t. Ask for ID, call 117.')] %}
+{% for chunk in [scams[:8], scams[8:]] %}
+{% call m.page('scams' if loop.first else 'scams2', '' if loop.first else 'cream') %}
+  {% if loop.first %}
+  {{ m.band('13', '15 traps', 'One of the safest countries on earth, and Indian tourists still lose money there every summer. Almost all of it is avoidable.', 'Each trap has its fix', 'thief') }}
+  {% else %}
+  <span class="tag">Scams and traps · continued</span>
+  {% endif %}
+  <div class="stack">
+  {% for t, risk, what, fix in chunk %}{{ m.trap(t, what, fix, risk) }}{% endfor %}
+  </div>
+  {% if not loop.first %}{{ m.src('Embassy of India, Berne, advisory for tourists; IamExpat (fare-dodging fines, 2025); FSVO; Wego (visa slot scams).') }}{% endif %}
+{% endcall %}
+{% endfor %}
+
+{# ================================ 33 SAFETY ================================ #}
+{% call m.page('safety', 'blk') %}
+  <div class="hd"><span class="tag">Chapter 14 · Screenshot this page</span>
+  <h2 class="h1" style="color:var(--y)">Emergency numbers</h2></div>
+  <div class="g3">
+    {% for n, w in [('112','All emergencies'),('117','Police'),('144','Ambulance'),('118','Fire'),('1414','Rega air rescue'),('SOS','Phone emergency mode')] %}
+    <div style="border:2px solid var(--y);border-radius:14px;padding:10px;text-align:center"><div style="font-family:var(--disp);font-size:34px;color:var(--y);line-height:1">{{ n }}</div><div class="small" style="margin-top:3px">{{ w }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="card y" style="color:#000"><div class="h3">Embassy of India, Bern</div>
+    <div style="font-family:var(--disp);font-size:28px;margin:4px 0">+41 76 699 62 24</div>
+    <p class="small">Emergency number for stolen documents · Kirchenfeldstrasse 28, CH-3005 Bern · cons1.berne@mea.gov.in</p></div>
+  <div class="h3" style="color:var(--y)">Passport lost or stolen?</div>
+  <ul class="nums">
+    <li>Report to the police (117) and get a <b>written report</b>.</li>
+    <li>Call the embassy. They issue an <b>Emergency Certificate</b> or a new passport.</li>
+    <li>Have ready: police report, passport copy, photos, flight ticket.</li>
+    <li>Tell your airline and hotel. Block cards in the bank app.</li>
+  </ul>
+  <div class="h3" style="color:var(--y)">Before you fly</div>
+  <ul class="boxes">
+    <li>Scan passport, visa, insurance, tickets. Save offline and email yourself.</li>
+    <li>Insurance covers €30,000+ medical <b>and mountain or helicopter rescue</b>.</li>
+    <li>Medicines in original packs with the prescription.</li>
+  </ul>
+  {{ m.src('Embassy of India, Berne, advisory for tourists.') }}
+{% endcall %}
+
+{# ================================ 34 RULES ================================ #}
+{% call m.page('rules') %}
+  {{ m.band('15', 'Swiss manners', 'Switzerland runs on small rules. Get them right and you look like a regular.', None, 'chat') }}
+  <div class="stack">
+    {% for s, d in [
+      ('Shops, lifts, cable cars','Greet: "Grüezi" (German areas) or "Bonjour" (French).'),
+      ('Trains','Quiet zones mean no calls. Let people out first. Feet off seats. No strong-smelling food in closed carriages.'),
+      ('Your bag meal','Eat it in your room or a picnic spot, not in a quiet train carriage.'),
+      ('10 pm to 7 am','Quiet hours. No loud talk in corridors. Sundays are quiet; most shops shut.'),
+      ('Rubbish','Sort PET, glass, paper. Wrong sorting can be fined.'),
+      ('Time','Trains leave to the minute. Restaurants may give your table away after 15 minutes.'),
+      ('Tipping','Service is included. Round up, or 5-10% for great service.'),
+      ('Paths','Stand right, walk left. Uphill hikers have right of way.')] %}
+    <div class="card flat" style="display:grid;grid-template-columns:128px 1fr;gap:10px;padding:7px 11px"><b class="small">{{ s }}</b><p class="small">{{ d }}</p></div>
+    {% endfor %}
+  </div>
+  {{ m.src('Tour Switzerland, Swiss etiquette; MySwitzerland, tipping and business hours.') }}
+{% endcall %}
+
+{# ================================ 35 PACKING ================================ #}
+{% call m.page('packing', 'cream') %}
+  {{ m.band('16', 'Packing', 'Four seasons in one day, and no dairy in the bag.', None, 'suitcase') }}
+  <div class="g2">
+    <div class="card"><div class="h3">Carry</div>
+      <ul class="ticks small" style="margin-top:5px">
+        <li>Type J adapter (Indian 2-pin fits; 3-pin doesn't)</li>
+        <li>Layers: thermal, fleece, rain jacket, gloves, cap</li>
+        <li>UV400 sunglasses, SPF 50</li>
+        <li>Walking shoes with grip</li>
+        <li>Refillable bottle + flask</li>
+        <li>Daypack and a padlock</li>
+        <li>CHF 50-100 cash, coins</li>
+        <li>Medicines + prescription</li>
+        <li>Document copies</li>
+      </ul></div>
+    <div class="card"><div class="h3">Leave home</div>
+      <ul class="crosses small" style="margin-top:5px">
+        <li><b>Ghee, paneer, butter, milk sweets</b> (banned)</li>
+        <li><b>Ready meals with dairy</b> (banned)</li>
+        <li>Any meat product (banned)</li>
+        <li>Over USD 3,000 in foreign cash</li>
+        <li>A second big suitcase</li>
+        <li>Expensive jewellery</li>
+      </ul></div>
+  </div>
+  <div class="card g" style="display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:center">
+    <div><div class="h3">The food pouch</div>
+    <ul class="ticks small" style="margin-top:5px">
+      <li>{{ meals + 4 }} dairy-free packs for two (1 a day each + 2 spare each)</li>
+      <li>Khakhra and dry snacks for trains</li>
+      <li>Small kettle (check the plug), 2 spoons, 2 bowls</li>
+      <li>Packs sealed, split across two bags</li>
+    </ul></div>
+    <div>{{ il.draw('bag', 104) }}</div>
+  </div>
+  {{ m.src('FSVO, foods brought into the country by travellers; RBI forex FAQ.') }}
+{% endcall %}
+
+{# ================================ 36 COUNTDOWN ================================ #}
+{% call m.page('countdown') %}
+  <div class="hd"><span class="tag">Chapter 17 · Tick as you go</span>
+  <h2 class="h1">Countdown</h2></div>
+  <div class="g2">
+    <div class="card y"><div class="h3">6 to 3 months</div><ul class="boxes small" style="margin-top:6px">
+      <li>Fix dates and route</li><li>Book flights</li><li>Refundable hotels with guest card + kettle</li><li>VFS slot the day it opens</li><li>Apply for a zero-markup card</li></ul></div>
+    <div class="card"><div class="h3">3 months to 3 weeks</div><ul class="boxes small" style="margin-top:6px">
+      <li>Insurance, statements, ITRs, leave letter</li><li>Submit visa; track free</li><li>Run the pass test; buy Half Fare Card</li><li>Jungfraujoch seat, Saver Day Pass</li></ul></div>
+    <div class="card"><div class="h3">Last week</div><ul class="boxes small" style="margin-top:6px">
+      <li>Install the eSIM and 5 apps</li><li>Screenshot the safety page</li><li>Buy dairy-free packs: 1 per person per day + spares</li><li>Pack: adapter, layers, sunglasses</li></ul></div>
+    <div class="card g"><div class="h3">In Switzerland</div><ul class="boxes small" style="margin-top:6px">
+      <li>Ask every hotel for the guest card</li><li>Ticket before boarding</li><li>7 am webcam on mountain days</li><li>Always pay in CHF</li><li>Refill water; Coop lunch; bag dinner</li></ul></div>
+  </div>
+  <div class="card k" style="display:flex;gap:12px;align-items:center">
+    <div style="flex:none">{{ il.draw('clipboard', 74) }}</div>
+    <div><div class="h3" style="color:var(--y)">Your trip, worked out</div><p class="small">Follow these four boxes and a couple keeps about <b style="color:var(--y)">{{ couple_inr|rupees }}</b> on this route.</p></div>
+  </div>
+{% endcall %}
+
+{# ================================ 37-38 SOURCES ================================ #}
+{% set half = 27 %}
+{% for chunk in [sources[:half], sources[half:]] %}
+{% call m.page('sources' if loop.first else 'sources2', 'ptop') %}
+  <span class="tag">Sources {{ '· continued' if not loop.first else '' }}</span>
+  {% if loop.first %}
+  <p class="small">{{ sources|length }} pages were opened and checked for this edition between 6 and 10 December 2026. Prices change: confirm on the official site before paying. Tap a source to open it.</p>
+  {% endif %}
+  {% for group, items in chunk|groupby('group') %}
+  <div>
+    <div class="h3" style="font-size:13px;margin-bottom:3px">{{ group }}</div>
+    <ul>{% for s in items %}<li class="tiny" style="color:#000;margin:0 0 2px;padding-left:10px;position:relative"><span style="position:absolute;left:0">·</span><a href="{{ s.url }}">{{ s.name }}</a></li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+  {% if not loop.first %}
+  <div class="card c flat mt-auto"><div class="h3">Independent and honest</div><p class="small">{{ brand.name }} makes the ready-to-eat meals named in the food chapter, and that is the only product in this guide we sell. We are not paid by SBB, Swiss Travel System, Switzerland Tourism, any railway, card issuer, eSIM company, hotel or restaurant named here. ≈ marks an estimate. This is general travel information, not visa, legal, medical or financial advice. Found a price that changed? Tell us on WhatsApp.</p></div>
+  {% endif %}
+{% endcall %}
+{% endfor %}
+
+{# ================================ 39 END CARD ================================ #}
+<section class="page blk" id="end">
+  <img class="logo" src="{{ asset }}/img/logo_white.webp" alt="Surtiflavour" style="height:64px">
+  <h2 class="h1" style="color:var(--y);font-size:56px;margin-top:40px">Happy travels.</h2>
+  <p class="lead" style="color:#fff;max-width:420px">Forward this guide to whoever you're travelling with. Then tell us what you saved: your story helps the next family plan better.</p>
+  <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
+    <a href="{{ brand.whatsapp_link }}" style="display:block;background:var(--r);color:#fff;border:2.5px solid #fff;border-radius:16px;padding:16px 18px;box-shadow:4px 4px 0 var(--y)">
+      <div style="font-family:var(--disp);font-size:24px;text-transform:uppercase;line-height:1">WhatsApp {{ brand.whatsapp }}</div>
+      <div class="small" style="margin-top:5px">Ask for our Swiss-safe (dairy-free) pack list, or send a country name for the next free guide.</div>
+    </a>
+    <div style="border:2px solid var(--y);border-radius:16px;padding:14px 16px">
+      <div class="h3" style="color:var(--y)">Taste before you pack</div>
+      <p class="small" style="margin-top:4px">Free tasting of every item at all {{ brand.stores }} {{ brand.name }} stores in Gujarat and Mumbai. Try first, carry what you like. Ready in 10 minutes, just add water.</p>
+    </div>
+  </div>
+  <p class="small" style="margin-top:12px;color:rgba(255,255,255,.75)">Next free guides: Japan · Paris · Italy · Dubai · Singapore</p>
+  <div class="mt-auto" style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div><div style="font-family:var(--disp);font-size:26px;color:var(--y);text-transform:uppercase">{{ brand.tagline }}</div>
+    <p class="tiny" style="color:rgba(255,255,255,.6);margin-top:4px">{{ brand.website }} · {{ brand.instagram }} · {{ meta.edition }} · prices verified {{ meta.verified_on }}</p></div>
+    <div style="flex:none">{{ il.draw('suitcase', 96) }}</div>
+  </div>
+  <div class="pf"><span>{{ brand.name|upper }} · {{ meta.country|upper }} PAISA-BACHAO GUIDE</span><span class="pn"></span></div>
+</section>
+{% endblock %}
