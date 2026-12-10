@@ -1,0 +1,785 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as m %}
+{% block body %}
+{# ================= computed numbers (single source of truth) ================= #}
+{% set ns = namespace(full=0, hf=0, stp=0) %}
+{% for l in legs %}
+  {% set ns.full = ns.full + l.full %}
+  {% set ns.hf = ns.hf + (l.full if l.fixed is defined else l.full / 2) %}
+  {% set ns.stp = ns.stp + l.stp %}
+{% endfor %}
+{% set full_total = ns.full %}
+{% set hf_total = passes.half_fare + ns.hf %}
+{% set stp_total = passes.stp[6] + ns.stp %}
+{% set stp8_total = passes.stp[8] + ns.stp - 7 %}
+{% set pass_saving = stp_total - hf_total %}
+{% set stay_pp = stay.nights * (stay.room_per_night / 2 + stay.tourist_tax_pp_night) %}
+{% set food_smart = food.smart_per_day * 7 %}
+{% set food_typical = food.typical_per_day * 7 %}
+{% set chf_smart = hf_total + stay_pp + food_smart + extras_chf %}
+{% set fx_cost = fx.card_markup * (1 + fx.gst_on_markup) %}
+{% set fx_saving_inr = chf_smart * rate * fx_cost %}
+{% set water_chf = 2 * 7 * 3 %}
+{% set lunch_chf = (25 - 12) * 7 %}
+{% set roam_saving = roaming_pack_inr - esim_inr %}
+{% set core_inr = pass_saving * rate + fx_saving_inr + roam_saving + visa.combo_inr + water_chf * rate + lunch_chf * rate %}
+{% set visa_inr = visa.fee_inr + visa.vfs_fee_inr %}
+{% set smart_total_inr = flights.smart_inr + visa_inr + visa.insurance_inr + esim_inr + chf_smart * rate %}
+{% set typical_chf = stp_total + stay.nights * (100 + stay.tourist_tax_pp_night) + food_typical + 100 + water_chf %}
+{% set typical_total_inr = flights.typical_inr + visa_inr + visa.combo_inr + 5000 + visa.insurance_inr + roaming_pack_inr + typical_chf * rate * (1 + fx_cost) %}
+{% set jj_diff = jungfrau.summer_full - jungfrau.winter_full %}
+
+{# ================================ COVER ================================ #}
+<div class="cover">
+  <svg class="mtn" viewBox="0 0 540 430" preserveAspectRatio="none">
+    <polygon points="0,250 70,170 120,210 190,90 245,175 300,120 360,200 430,60 490,150 540,110 540,430 0,430" fill="#cfe0ee" opacity=".35"/>
+    <polygon points="0,300 90,200 150,260 230,150 300,250 370,180 450,270 540,190 540,430 0,430" fill="#e9f1f7"/>
+    <polygon points="230,150 255,185 240,182 228,200 214,178 205,183" fill="#fff"/>
+    <polygon points="370,180 392,212 378,208 368,222 357,205 348,208" fill="#fff"/>
+    <polygon points="0,360 120,300 220,345 330,290 430,340 540,300 540,430 0,430" fill="#fbf8f3"/>
+  </svg>
+  <div class="inner">
+    <div class="brand">{{ brand.name }} · {{ brand.tagline }}</div>
+    <div class="kicker">{{ meta.edition }} · Prices verified {{ meta.verified_on }}</div>
+    <h1>Switzerland<br>Money Guide</h1>
+    <div class="sub">How Indian travellers save <b>{{ core_inr|rupees }}</b> per person, eat well as vegetarians and Jains, and never get caught by a hidden cost, fine or scam.</div>
+    <div class="badges">
+      <span class="badge">Visa &amp; flights</span><span class="badge">Train pass math</span><span class="badge">Veg &amp; Jain food</span>
+      <span class="badge">7-day plan with costs</span><span class="badge">Scams &amp; fines</span><span class="badge">Emergency help</span>
+    </div>
+  </div>
+  <div class="foot"><span>Free guide. Share it with whoever you travel with.</span><span>WhatsApp: {{ brand.whatsapp }}</span></div>
+</div>
+
+{# ================================ INSIDE ================================ #}
+<section>
+  <h2>What's inside</h2>
+  <p class="small">Tap a chapter to jump to it. Every price was checked on {{ meta.verified_on }} against official price lists, the Swiss embassy, VFS and rail operators. Sources are listed at the end.</p>
+  <div class="toc">
+    <a href="#cheat"><span><b>★</b>The 12 decisions that save the most</span><span>one page</span></a>
+    <a href="#score"><span><b>₹</b>Your savings scoreboard</span><span>the math</span></a>
+    <a href="#plan"><span><b>01</b>When to go, how long, which route</span></a>
+    <a href="#visa"><span><b>02</b>Visa without the stress</span></a>
+    <a href="#flights"><span><b>03</b>Flights: when and how to book</span></a>
+    <a href="#money"><span><b>04</b>Money: cards, cash, tax refund</span></a>
+    <a href="#phone"><span><b>05</b>Phone and internet</span></a>
+    <a href="#trains"><span><b>06</b>Trains: the pass decision</span></a>
+    <a href="#mountains"><span><b>07</b>Mountains: which, when, how much</span></a>
+    <a href="#stay"><span><b>08</b>Where to stay</span></a>
+    <a href="#food"><span><b>09</b>Veg and Jain food survival kit</span></a>
+    <a href="#free"><span><b>10</b>Switzerland for ₹0</span></a>
+    <a href="#itinerary"><span><b>11</b>7-day plan with daily costs</span></a>
+    <a href="#budget"><span><b>12</b>The full budget</span></a>
+    <a href="#scams"><span><b>13</b>Scams, traps and fines</span></a>
+    <a href="#safety"><span><b>14</b>Safety and emergencies</span></a>
+    <a href="#rules"><span><b>15</b>Swiss rules and manners</span></a>
+    <a href="#packing"><span><b>16</b>Packing: carry this, never that</span></a>
+    <a href="#countdown"><span><b>17</b>Countdown checklist</span></a>
+    <a href="#sources"><span><b>&nbsp;§</b>Sources</span></a>
+  </div>
+  {% call m.callout('note', 'How to read the prices') %}
+  <p class="small">CHF = Swiss franc. Rupee figures use {{ rate }} INR per CHF ({{ fx.rate_source }}). Your card or forex rate will differ slightly. Train fares are adult, 2nd class. Swiss point-to-point fares rose about 3.6% on 13 December 2026; the Swiss Travel Pass and the Swiss Half Fare Card did not change. Where a fare could not be confirmed from an official price list it is marked ≈.</p>
+  {% endcall %}
+</section>
+
+{# ============================ CHEAT SHEET ============================ #}
+<section class="pb" id="cheat">
+  <h2>The 12 decisions that save the most</h2>
+  <p class="small">If you read only one page, read this one. Each line links to the chapter with the details.</p>
+  <table class="d">
+    <tr><th>#</th><th>Do this</th><th class="r">Saves (pp)</th></tr>
+    <tr><td>1</td><td><b>Buy the Swiss Half Fare Card ({{ passes.half_fare|chf }}), not the Swiss Travel Pass</b>, for the classic Zurich, Lucerne, Interlaken route. <a href="#trains">Ch 6</a></td><td class="r">{{ pass_saving|inr }}</td></tr>
+    <tr><td>2</td><td>Pay with a <b>zero-forex-markup card</b>. Always choose CHF, never "pay in INR". <a href="#money">Ch 4</a></td><td class="r">{{ fx_saving_inr|rupees }}</td></tr>
+    <tr><td>3</td><td><b>Lunch from Coop or Migros</b> (CHF 12 hot meal) instead of a CHF 25 sit-down. <a href="#food">Ch 9</a></td><td class="r">{{ (lunch_chf)|inr }}</td></tr>
+    <tr><td>4</td><td>Carry a bottle. <b>Swiss tap and fountain water is safe</b> and free. <a href="#free">Ch 10</a></td><td class="r">{{ water_chf|inr }}</td></tr>
+    <tr><td>5</td><td>Use a <b>Swiss eSIM</b> (about {{ esim_inr|rupees }}) instead of an Indian roaming pack. <a href="#phone">Ch 5</a></td><td class="r">{{ roam_saving|rupees }}</td></tr>
+    <tr><td>6</td><td>Skip VFS add-ons (SMS, courier, lounge). Track online. <a href="#visa">Ch 2</a></td><td class="r">{{ visa.combo_inr|rupees }}+</td></tr>
+    <tr><td>7</td><td>Going November to April? <b>Jungfraujoch is {{ jj_diff|chf(2) }} cheaper.</b> <a href="#mountains">Ch 7</a></td><td class="r">{{ jj_diff|inr }}</td></tr>
+    <tr><td>8</td><td>Check the <b>Jungfraujoch webcam at 7 am</b> before going. Fog = swap days. <a href="#mountains">Ch 7</a></td><td class="r">protects {{ jungfrau.summer_full|inr }}</td></tr>
+    <tr><td>9</td><td>Ask your hotel for the <b>guest card</b>: free local buses in Interlaken, Bern, Basel and more. <a href="#stay">Ch 8</a></td><td class="r">varies</td></tr>
+    <tr><td>10</td><td><b>Never pack ghee, paneer or milk sweets.</b> Swiss customs ban dairy from India. <a href="#packing">Ch 16</a></td><td class="r">avoids confiscation</td></tr>
+    <tr><td>11</td><td><b>Always hold a valid ticket</b> before boarding. Fines start at CHF 90. <a href="#scams">Ch 13</a></td><td class="r">avoids {{ 90|inr }}</td></tr>
+    <tr><td>12</td><td>Save the <b>Indian embassy emergency number</b> before you fly: +41 76 699 62 24. <a href="#safety">Ch 14</a></td><td class="r">peace of mind</td></tr>
+  </table>
+</section>
+
+{# ============================ SCOREBOARD ============================ #}
+<section class="pb" id="score">
+  <h2>Your savings scoreboard</h2>
+  <p>Same trip, same hotels, same mountains. These are the savings for one adult on the 7-day route in this guide when you follow it instead of doing what most first-time visitors do. <b>79.2% of Indian visitors to Switzerland are first-timers</b>, the highest share of any country, according to Switzerland Tourism's 2025 India report. That is why the same mistakes repeat.</p>
+  {% set items = [
+    ('Half Fare Card, not the Travel Pass', pass_saving * rate),
+    ('Supermarket lunches', lunch_chf * rate),
+    ('Zero-markup card, no "pay in INR"', fx_saving_inr),
+    ('Fountain water, not bottles', water_chf * rate),
+    ('eSIM, not roaming', roam_saving),
+    ('No VFS add-ons', visa.combo_inr)] %}
+  <div class="bars">
+  {% for label, amt in items %}
+    <div class="bar"><span>{{ label }}</span><span class="track"><span class="fill" style="display:block;width:{{ (amt / (pass_saving*rate) * 100)|round(1) }}%"></span></span><span class="amt">{{ amt|rupees }}</span></div>
+  {% endfor %}
+  </div>
+  <div class="stats">
+    {{ m.stat(core_inr|rupees, 'saved per person on the same trip', 'g') }}
+    {{ m.stat((core_inr*2)|rupees, 'saved by a couple', 'g') }}
+    {{ m.stat('₹' ~ (smart_total_inr/100000)|round(2) ~ ' lakh', 'total trip cost per person with this guide, flights and visa included') }}
+    {{ m.stat('₹' ~ (typical_total_inr/100000)|round(2) ~ ' lakh', 'what an unplanned first trip typically costs (Chapter 12)', 'r') }}
+  </div>
+  {% call m.callout('save', 'Optional extras on top') %}
+  <p class="small">Travel November to April and Jungfraujoch alone is {{ jj_diff|inr }} cheaper. Claim back VAT on purchases over CHF 300 in one shop. Stay in a hotel with a guest card for free local buses. None of these are counted above.</p>
+  {% endcall %}
+  <p class="src">Method: per adult, 2nd class, 7 days, 6 nights, summer prices. Pass comparison uses the cheapest Travel Pass option for this trip (6 days + one airport ticket). Water assumes 2 bottles a day at CHF 3. Card markup 3.5% + 18% GST on the markup. Roaming = Airtel 30-day pack {{ roaming_pack_inr|rupees }} vs a 5 GB Swiss eSIM.</p>
+</section>
+
+{# ============================ CH 1 PLAN ============================ #}
+{{ m.chapter('01', 'When to go, how long, which route', 'Pick the right month and you save before you spend a rupee. Pick the right base towns and you stop paying to move hotels.', 'Up to ' ~ (jj_diff|inr) ~ ' on Jungfraujoch alone by season', 'plan') }}
+
+<h3>The month decides the price</h3>
+<table class="d">
+  <tr><th>Months</th><th>What it's like</th><th>Price level</th></tr>
+  <tr><td><b>Dec to Mar</b></td><td>Snow everywhere, Christmas markets, ski season. Short days. Jungfraujoch at winter price ({{ jungfrau.winter_full|chf(2) }}). Pilatus Golden Round Trip does not run.</td><td><span class="pill a">Medium</span></td></tr>
+  <tr><td><b>Apr to mid-May</b></td><td>Green valleys, snowy peaks, few crowds. Some lifts close 2 to 4 weeks for maintenance: check each mountain's site.</td><td><span class="pill g">Low</span></td></tr>
+  <tr><td><b>Mid-May to Jun</b></td><td>Indian school holidays. The busiest weeks for Indian visitors; flights and hotels cost the most. Jungfraujoch seat reservations become mandatory from 1 May.</td><td><span class="pill r">High</span></td></tr>
+  <tr><td><b>Jul to Aug</b></td><td>European summer peak. Warm, long days, lakes for swimming. Book early.</td><td><span class="pill r">High</span></td></tr>
+  <tr><td><b>Sep to mid-Oct</b></td><td><b>Best value of the year.</b> Clear skies, autumn colour, summer services still running, fewer crowds.</td><td><span class="pill g">Low to medium</span></td></tr>
+  <tr><td><b>Late Oct to Nov</b></td><td>Grey, quiet, cheapest. Many lifts in maintenance in November. Diwali can push Indian flight prices up.</td><td><span class="pill g">Low</span></td></tr>
+</table>
+<p class="src">Source: Switzerland Tourism India report 2025 (29.2% of Indian overnights fall in March to May); Jungfrau Railways and Pilatus price pages.</p>
+
+<h3>How many days?</h3>
+<p><b>7 days, 6 nights is the sweet spot</b> for a first trip: two bases (Lucerne and Interlaken), three big mountains, one free valley day and a city day. Indian visitors average only 2.2 nights per Swiss town, so most people rush. Fewer hotel changes means fewer half-days lost to packing, and fewer train legs to pay for.</p>
+
+<h3>The classic route in this guide</h3>
+<svg viewBox="0 0 476 250" width="476" height="250" style="display:block;margin:4px 0 6px">
+  <rect x="0" y="0" width="476" height="250" rx="10" fill="#fff" stroke="#e3e0d8"/>
+  <g stroke="#0f2a44" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M390 40 L330 62"/><path d="M330 62 L300 120"/><path d="M300 120 L322 175"/>
+    <path d="M300 120 L210 160"/><path d="M210 160 L196 214"/><path d="M210 160 L150 92"/><path d="M150 92 L330 62" stroke-dasharray="5 5"/>
+  </g>
+  <g font-family="Inter" font-size="11.5" font-weight="700" fill="#14212e">
+    <circle cx="390" cy="40" r="6" fill="#d7263d"/><text x="356" y="26">Zurich Airport</text>
+    <circle cx="330" cy="62" r="6" fill="#0f2a44"/><text x="338" y="76">Zurich</text>
+    <circle cx="300" cy="120" r="8" fill="#1e8e3e"/><text x="314" y="124">Lucerne (2 nights)</text>
+    <circle cx="322" cy="175" r="5" fill="#0f2a44"/><text x="332" y="179">Engelberg / Titlis</text>
+    <circle cx="210" cy="160" r="8" fill="#1e8e3e"/><text x="58" y="182">Interlaken (3 nights)</text>
+    <circle cx="196" cy="214" r="5" fill="#0f2a44"/><text x="208" y="228">Lauterbrunnen · Jungfraujoch</text>
+    <circle cx="150" cy="92" r="5" fill="#0f2a44"/><text x="96" y="84">Bern</text>
+  </g>
+  <text x="14" y="240" font-family="Inter" font-size="9.5" fill="#6b7a88">Schematic, not to scale. Green = where you sleep. Dashed = last day via Bern.</text>
+</svg>
+<p class="small">Why these bases: Lucerne puts Titlis, Pilatus and Rigi within an hour. Interlaken puts Jungfraujoch, Lauterbrunnen, Grindelwald and Schilthorn within an hour. Zurich is only for the airport and a last evening. Adding Zermatt or Geneva? See the "When the Travel Pass wins" box in Chapter 6: longer routes change the pass math.</p>
+
+{# ============================ CH 2 VISA ============================ #}
+{{ m.chapter('02', 'Visa without the stress', 'A Swiss visa is a Schengen visa: one sticker, 29 countries. The fee is not refunded if you are refused, so the file has to be right the first time.', 'Fees ' ~ (visa_inr|rupees) ~ ' · avoid paying them twice', 'visa') }}
+
+<div class="stats">
+  {{ m.stat(visa.fee_inr|rupees, 'Visa fee, adult (child 6-12: ' ~ (visa.child_fee_inr|rupees) ~ '; under 6: free)') }}
+  {{ m.stat(visa.vfs_fee_inr|rupees, 'VFS service charge, incl. GST') }}
+  {{ m.stat('15 days', 'usual decision time after the embassy receives your file') }}
+  {{ m.stat('180 days', 'earliest you can apply before travel (latest: 15 days)') }}
+</div>
+{{ m.src('VFS Global Switzerland India one-pager; Swiss Embassy in India, Schengen visa procedure (Jan 2026).') }}
+
+<h3>Which embassy? The "most nights" rule</h3>
+<p>Apply to the country where you will spend the <b>most nights</b>. Equal nights? Apply to the country you enter first. Switzerland 4 nights plus Italy 3 means apply to Switzerland. Switzerland 3 plus France 4 means apply to France. Applying to the wrong country is a common reason for refusal.</p>
+
+<h3>The document checklist</h3>
+<ul class="chk">
+  <li><b>Passport</b> issued within the last 10 years, valid 3+ months after you leave Schengen, with 2 blank pages. Don't staple multiple passports; use rubber bands.</li>
+  <li><b>Application form</b> (SEM form, filled online and printed), signed.</li>
+  <li><b>2 photos</b>, 35-40 mm wide, colour, light background, under 6 months old.</li>
+  <li><b>Travel insurance</b> from an insurer on the Swiss embassy's approved Indian list, covering at least €30,000 medical, the whole Schengen area and every day of the trip.</li>
+  <li><b>Personal bank statement, last 3 months</b>, stamped or signed by the bank, on A4.</li>
+  <li><b>Income proof</b>: salary slips and ITRs (salaried) or business registration and ITRs (self-employed).</li>
+  <li><b>Leave letter / NOC</b> from employer; students: bonafide letter.</li>
+  <li><b>Flight reservation</b> (return) and <b>hotel bookings</b> for every night.</li>
+  <li><b>Day-by-day itinerary</b> matching the bookings.</li>
+  <li><b>Cover letter</b>: who travels, dates, purpose, who pays.</li>
+</ul>
+{{ m.src('VFS Global Switzerland India one-pager (document highlights); Swiss Embassy in India checklist pages.') }}
+
+{% call m.callout('warn', '6 mistakes behind avoidable refusals') %}
+<ol class="small">
+  <li><b>Sudden large deposits</b> just before applying. Officers read this as borrowed money. Keep a natural balance history.</li>
+  <li><b>"Dummy" or fake bookings</b> that get cancelled the day after the appointment. Book <i>free-cancellation</i> hotels and a real refundable or held fare instead.</li>
+  <li><b>Itinerary and bookings don't match</b> (dates, cities, nights). Officers check.</li>
+  <li><b>Wrong embassy</b> under the most-nights rule.</li>
+  <li><b>Insurance that doesn't cover every day</b> or the whole Schengen area, or an insurer not on the approved list.</li>
+  <li><b>Unclear sponsor</b>: if a parent or spouse pays, include their statement, ITR and a signed letter.</li>
+</ol>
+{% endcall %}
+
+<h3>Getting an appointment</h3>
+<p>Book only on the official VFS Global website. <b>Booking is free.</b> Anyone selling a "guaranteed slot" is running a scam. Summer slots in Delhi and Mumbai can fill within minutes; new slots often appear around midnight, early morning (6 to 9 am) or randomly as people cancel. Each VFS city has its own quota, so check Mumbai, Kolkata, Hyderabad, Bengaluru and Chennai if your city is full.</p>
+{{ m.src('Wego, Schengen appointment 2026 (slot timing, scams); VFS Global.') }}
+
+{% call m.callout('save', 'The add-ons you don\'t need') %}
+<p class="small">VFS offers SMS updates ({{ visa.sms_inr|rupees }}), courier ({{ visa.courier_inr|rupees }}), both ({{ visa.combo_inr|rupees }}) and a premium lounge ({{ visa.lounge_inr|rupees }}). Tracking is free online and you can collect your passport in person. None of these improve your chances.</p>
+{% endcall %}
+
+{% call m.callout('tip', 'The multi-year visa rule for Indians') %}
+<p class="small">Since April 2024, Indians who have <b>lawfully used two Schengen visas in the previous three years</b> can be given a 2-year multiple-entry visa, normally followed by a 5-year one if the passport is valid long enough. During its validity you travel like a visa-free visitor. Keep your old visas and entry stamps: they are your track record.</p>
+{% endcall %}
+{{ m.src('EU Delegation to India, "EU adopts more favourable Schengen visa rules for Indians", 22 Apr 2024.') }}
+<p class="small"><b>Refused?</b> You get a standard form with the reason, and you can appeal within 30 days. Often a corrected fresh application is faster than an appeal. <b>New since October 2025:</b> the EU's Entry/Exit System takes your fingerprints and photo at the first Schengen border. Expect a longer queue at Zurich on arrival.</p>
+
+{# ============================ CH 3 FLIGHTS ============================ #}
+{{ m.chapter('03', 'Flights: when and how to book', 'Flights are the biggest single cost. The cheapest fares go to people who are flexible on dates and airports.', 'Typical gap between a good and a bad fare: ₹20,000+', 'flights') }}
+
+<div class="stats">
+  {{ m.stat(flights.low_seen_inr|rupees, 'lowest return fare seen recently (Delhi to Geneva, late May 2027 dates, Skyscanner)') }}
+  {{ m.stat('₹34k-75k', 'typical economy return range, India to Zurich or Geneva') }}
+</div>
+<h3>Who flies direct</h3>
+<p><b>SWISS</b> flies non-stop from Mumbai and Delhi to Zurich (about 8 to 9 hours); check Air India for current non-stop options. One-stop options via the Gulf, Istanbul or European hubs (Emirates, Qatar, Etihad, Turkish, Lufthansa group) are often cheaper and land at Zurich or Geneva.</p>
+<h3>Six booking rules</h3>
+<ol>
+  <li><b>Book 2 to 4 months ahead for summer</b>, 1 to 2 months for off-season. Indian school holidays (mid-May to June) and Diwali fill fast.</li>
+  <li><b>Compare Zurich and Geneva.</b> Geneva is often cheaper, and the train to Interlaken or Lucerne is scenic and covered by your pass or card.</li>
+  <li><b>Try an open-jaw ticket</b>: fly into Zurich, out of Geneva (or Milan). No backtracking, often the same price.</li>
+  <li><b>Search in incognito across Skyscanner, Google Flights and the airline site</b>, then book direct with the airline for easier changes.</li>
+  <li><b>Tuesday to Thursday departures</b> are usually cheaper than weekends.</li>
+  <li><b>Check baggage</b>: cheap one-stop fares sometimes include less checked baggage than you need.</li>
+</ol>
+{{ m.src('Skyscanner India, flights to Switzerland (fares and direct airlines); Air India and Lufthansa route pages.') }}
+{% call m.callout('tip', 'Arriving at Zurich Airport') %}
+<p class="small">The train station is under the terminal. Trains to Zurich city take 10 to 12 minutes and to Lucerne about an hour. Taxis to the city cost many times more. The airport has free Wi-Fi: use it to activate your eSIM if it didn't connect on landing.</p>
+{% endcall %}
+
+{# ============================ CH 4 MONEY ============================ #}
+{{ m.chapter('04', 'Money: cards, cash and tax refund', 'Most Indian cards quietly add about 4% to everything you buy abroad. Fix it before you fly, and never let a card machine convert to rupees for you.', 'Saves about ' ~ (fx_saving_inr|rupees) ~ ' per person', 'money') }}
+
+<h3>The hidden 4.13%</h3>
+<p>Regular Indian debit and credit cards typically charge a <b>3.5% foreign currency markup, plus 18% GST on that markup</b>: about <b>4.13%</b> on every swipe. On the {{ chf_smart|chf(0) }} a careful traveller spends in Switzerland, that's {{ fx_saving_inr|rupees }} gone for nothing.</p>
+<table class="d">
+  <tr><th>Zero-markup option</th><th>Annual fee</th><th>Catch</th></tr>
+  <tr><td>Scapia Federal credit card</td><td>Nil</td><td>Domestic lounge needs ₹20,000 spend per cycle</td></tr>
+  <tr><td>Niyo Global (SBM)</td><td>Nil</td><td>Secured card backed by a fixed deposit</td></tr>
+  <tr><td>AU Bank ixigo credit card</td><td>Nil</td><td>Lifetime-free is a limited-time offer</td></tr>
+  <tr><td>IDFC FIRST WOW credit card</td><td>Nil</td><td>Needs a ₹20,000 fixed deposit</td></tr>
+  <tr><td>RBL World Safari</td><td>₹3,000 + tax</td><td>No rewards on international spends</td></tr>
+</table>
+{{ m.src('Trade Brains, "Top 6 zero forex markup credit cards in India 2026" (11 Feb 2026). Check each card\'s current terms before applying; we earn nothing from any card.') }}
+
+{% call m.callout('warn', 'Never press "Pay in INR"') %}
+<p class="small">Swiss card machines and ATMs often offer to charge you in rupees. This is <b>Dynamic Currency Conversion</b>, and the rate is usually 3 to 7% worse. It can even apply on a zero-markup card. <b>Always choose CHF</b>. At ATMs, choose "without conversion" or "decline conversion".</p>
+{% endcall %}
+
+<h3>How much cash?</h3>
+<ul>
+  <li>Cards work almost everywhere, including trains, supermarkets and most restaurants. Carry <b>CHF 50 to 100</b> in cash per person for mountain huts, small cafes, toilets and lockers.</li>
+  <li><b>RBI rule:</b> you can buy foreign currency notes only up to <b>USD 3,000 per trip</b>. The rest must be on a card or forex card.</li>
+  <li>Withdraw from bank ATMs (UBS, PostFinance, cantonal banks), not standalone "currency exchange" machines at tourist spots.</li>
+  <li>Euros are accepted in some places, but change comes in francs at a poor rate. Pay in CHF.</li>
+</ul>
+{{ m.src('Reserve Bank of India FAQ on forex facilities for residents.') }}
+
+<h3>Get 8.1% VAT back on big purchases</h3>
+<p>Swiss VAT is 8.1%. Tourists can reclaim it when they spend <b>CHF 300 or more in one shop on one receipt</b> (watches, knives, chocolate boxes add up). Ask the shop for a tax-free form, then get it stamped by Swiss customs at the airport <b>before check-in</b>, with the goods unused and ready to show. Unstamped forms are worthless. Refund companies keep a fee, so expect a little less than the full 8.1%.</p>
+{{ m.src('Swiss Federal Office for Customs and Border Security (BAZG), refunds of Swiss VAT for private persons.') }}
+
+{# ============================ CH 5 PHONE ============================ #}
+{{ m.chapter('05', 'Phone and internet', 'Switzerland is not in the EU. That single fact catches out travellers with "Europe" SIM plans.', 'Saves about ' ~ (roam_saving|rupees) ~ ' per person', 'phone') }}
+<div class="stats">
+  {{ m.stat('$9-14', '5 GB Swiss eSIM for 30 days (Ubigi, Saily, Airalo, Nomad; Nov 2026)') }}
+  {{ m.stat(roaming_pack_inr|rupees, 'Airtel 30-day international pack (10 GB). Check it lists Switzerland.') }}
+</div>
+<ul>
+  <li><b>Buy a Switzerland or "Europe including Switzerland" eSIM</b> before you fly, install it at home on Wi-Fi, and switch it on when you land. Check your phone supports eSIM (most iPhones from XS and many recent Androids do).</li>
+  <li><b>Read the coverage list.</b> Some cheap "EU" eSIMs exclude Switzerland because it isn't an EU member. If Switzerland isn't named, assume it isn't covered.</li>
+  <li><b>Keep your Indian SIM in the phone</b> (or a second slot) for bank OTPs, with data roaming off. OTP SMS usually arrive free.</li>
+  <li><b>5 GB is plenty for 7 days</b> of maps, SBB tickets and WhatsApp. Download offline Google Maps for Lucerne and the Jungfrau region.</li>
+  <li>Swiss prepaid SIMs (Swisscom, Salt, Sunrise) need your passport at a shop; an eSIM is faster.</li>
+</ul>
+{{ m.src('Simbye, best eSIM for Switzerland 2026 (prices as of 10 Nov 2026); TelecomTalk, Indian roaming packs (1 Aug 2026).') }}
+{% call m.callout('tip', 'Apps to install before you fly') %}
+<p class="small"><b>SBB Mobile</b> (tickets, live platforms, Half Fare Card), <b>MeteoSwiss</b> (weather and warnings), <b>Google Maps offline</b>, <b>Google Translate</b> with German and French downloaded (camera mode reads menus and labels), and your phone's emergency SOS set up.</p>
+{% endcall %}
+
+{# ============================ CH 6 TRAINS ============================ #}
+{{ m.chapter('06', 'Trains: the pass decision', 'The single biggest saving in this guide. Most Indian visitors buy the Swiss Travel Pass by default. For the most common 7-day route, it is the most expensive way to travel.', 'Saves ' ~ (pass_saving|inr) ~ ' per person · ' ~ ((pass_saving*2)|inr) ~ ' per couple', 'trains') }}
+
+<h3>Your three options</h3>
+<table class="d">
+  <tr><th>Option</th><th>What you get</th><th class="r">Price</th></tr>
+  <tr><td><b>Swiss Travel Pass</b></td><td>Unlimited trains, buses, boats and city transport on consecutive days. Free Rigi, Stoos, Stanserhorn. 500+ museums free. 25-50% off most other mountains.</td><td class="r">3 days {{ passes.stp[3]|chf }}<br>6 days {{ passes.stp[6]|chf }}<br>8 days {{ passes.stp[8]|chf }}</td></tr>
+  <tr><td><b>Swiss Half Fare Card</b></td><td>50% off every train, bus, boat and most mountain railways for one month. You buy each ticket as you go, at half price.</td><td class="r">{{ passes.half_fare|chf }}</td></tr>
+  <tr><td><b>Pay as you go</b></td><td>Full-fare or Supersaver tickets in the SBB app. Saver Day Passes from {{ passes.saver_day_from|chf }} (or {{ passes.saver_day_hf_from|chf }} with the Half Fare Card) if booked early.</td><td class="r">per ticket</td></tr>
+</table>
+{{ m.src('Swiss Travel System price list valid 1 Jun to 31 Dec 2026; Newly Swissed Swiss Travel Pass prices (CHF, 2026 = 2027); SBB Saver Day Pass page; Travel Switzerland, fare changes from Dec 2026.') }}
+
+<h3>The math, leg by leg</h3>
+<p class="small">One adult, 2nd class, the 7-day route in Chapter 11, summer prices.</p>
+<table class="d">
+  <tr><th>Day · leg</th><th class="r">Full fare</th><th class="r">Half Fare</th><th class="r">6-day pass</th></tr>
+  {% for l in legs %}
+  <tr><td><b>{{ l.day }}</b> · {{ l.name }}{% if l.approx is defined %} ≈{% endif %}</td><td class="r">{{ l.full|chf(2) }}</td><td class="r">{{ (l.full if l.fixed is defined else l.full/2)|chf(2) }}</td><td class="r">{% if l.stp == 0 %}incl.{% else %}{{ l.stp|chf(2) }}{% if l.approx_stp is defined %} ≈{% endif %}{% endif %}</td></tr>
+  {% endfor %}
+  <tr><td>Card or pass price</td><td class="r">none</td><td class="r">{{ passes.half_fare|chf(2) }}</td><td class="r">{{ passes.stp[6]|chf(2) }}</td></tr>
+  <tr class="tot"><td>Total per person</td><td class="r">{{ full_total|chf(2) }}</td><td class="r" style="color:var(--green)">{{ hf_total|chf(2) }}</td><td class="r">{{ stp_total|chf(2) }}</td></tr>
+  <tr class="tot"><td>In rupees</td><td class="r">{{ full_total|inr }}</td><td class="r" style="color:var(--green)">{{ hf_total|inr }}</td><td class="r">{{ stp_total|inr }}</td></tr>
+</table>
+<p class="src">Sources: SBB and operator fares (Zurich Airport-Lucerne, Lucerne-Interlaken, Zurich-Interlaken), Engelberg-Titlis, Pilatus and Jungfrau Railways price pages, SwissASAP Jungfraujoch 2026 fares. ≈ = estimated fare, check the SBB app. The 8-day pass (often sold for 7-day trips) would cost {{ stp8_total|chf(2) }}.</p>
+
+{% call m.callout('save', 'The result') %}
+<p><b>The Half Fare Card saves {{ pass_saving|chf(2) }} ({{ pass_saving|inr }}) per person</b> against the cheapest Travel Pass option for this trip, and {{ (full_total - hf_total)|chf(2) }} against buying no card at all. The Travel Pass is barely cheaper than paying full fare here, because its biggest perks (free trains) don't add up on short hops, and it gives only 25% off the most expensive mountain, Jungfraujoch, while the Half Fare Card gives 50%.</p>
+{% endcall %}
+
+<h3>Decide in 60 seconds</h3>
+<div class="flow">
+  <div class="q">1. Will you take a long train journey almost every day (Zermatt, Geneva, Lugano, St. Moritz, Glacier or Bernina Express)?</div>
+  <div class="a"><div><b>Yes</b>Do the break-even test below. The Travel Pass may win.</div><div><b>No</b>Go to question 2.</div></div>
+  <div class="q">2. Is your plan built around Jungfraujoch, Titlis, Schilthorn or Pilatus?</div>
+  <div class="a"><div><b>Yes</b>Half Fare Card. It halves these; the pass gives 25-50%.</div><div><b>No, mostly Rigi, lakes and museums</b>Travel Pass can win: Rigi, boats and museums are free with it.</div></div>
+  <div class="q">3. Under 25? Family with kids under 16?</div>
+  <div class="a"><div><b>Under 25</b>Youth Travel Pass is 30% cheaper. Re-run the math.</div><div><b>Kids 6-15</b>Free with a parent on either product via the free Swiss Family Card.</div></div>
+</div>
+
+{% call m.callout('tip', 'Break-even test: when the Travel Pass wins') %}
+<p class="small">Add up the <b>full fares of every train, bus and boat</b> (not mountain tops) you'll take during the pass days. The Travel Pass beats the Half Fare Card on transport only if that total is above roughly <b>twice the difference between the two</b>:</p>
+<table class="d">
+  <tr><th>Pass length</th><th class="r">Pass price</th><th class="r">Travel Pass wins above</th></tr>
+  {% for d in [3,4,6,8,15] %}<tr><td>{{ d }} days</td><td class="r">{{ passes.stp[d]|chf }}</td><td class="r">{{ (2*(passes.stp[d]-passes.half_fare))|chf }} of full fares</td></tr>{% endfor %}
+</table>
+<p class="small">Then adjust for mountains: Jungfraujoch, Titlis and Schilthorn favour the Half Fare Card; Rigi, Stoos and Stanserhorn (free with the pass) favour the Travel Pass. On this guide's route, the transport full fares are only about {{ (32+38+34+15.60+73+7)|chf(0) }}, far below the {{ (2*(passes.stp[6]-passes.half_fare))|chf }} needed.</p>
+{% endcall %}
+
+<h3>Buying and using tickets</h3>
+<ul>
+  <li><b>Buy the Swiss Half Fare Card on sbb.ch or in the SBB Mobile app</b> before you fly. It is linked to your passport; carry the passport on every journey.</li>
+  <li>In the SBB app, add the Half Fare Card and the app shows half prices automatically. <b>Supersaver tickets</b> (fixed train, non-refundable) can be cheaper still when booked ahead.</li>
+  <li><b>Buy before you board.</b> There is no buying on the train on most Swiss lines. Ticket checks are frequent.</li>
+  <li><b>Most trains need no reservation.</b> Exceptions: Glacier Express and Bernina Express (compulsory, paid), Jungfraujoch summer seat ({{ jungfrau.reservation|chf }}, compulsory 1 May to 31 Oct), and optional seats on scenic routes like the Luzern-Interlaken Express.</li>
+  <li><b>2nd class is clean and comfortable.</b> 1st class costs about 60% more; skip it unless the trip is a special occasion.</li>
+  <li>Coach letters and a sector map on each platform show where 1st and 2nd class stop. Stand in the right sector; Swiss trains stop briefly and leave on the minute.</li>
+</ul>
+{% call m.callout('tip', 'Saver Day Pass: the long-day weapon') %}
+<p class="small">Planning one very long day, say Interlaken to Zermatt to Geneva? A Saver Day Pass covers unlimited travel for that date from {{ passes.saver_day_hf_from|chf }} with the Half Fare Card ({{ passes.saver_day_from|chf }} without). Prices rise as seats sell, quotas are limited, and you can book from 6 months up to the day before. Book the moment your dates are fixed.</p>
+{% endcall %}
+
+{# ============================ CH 7 MOUNTAINS ============================ #}
+{{ m.chapter('07', 'Mountains: which, when, how much', 'Mountain tickets are where Swiss budgets break. Pick two or three, go on clear days, and use the right discount.', 'Jungfraujoch: ' ~ (jungfrau.summer_full|chf(2)) ~ ' full fare, ' ~ ((jungfrau.summer_full/2)|chf(2)) ~ ' with Half Fare', 'mountains') }}
+
+<table class="d">
+  <tr><th>Mountain</th><th class="r">Full</th><th class="r">Half Fare</th><th class="r">Travel Pass</th></tr>
+  {% for mt in mountains %}
+  <tr><td><b>{{ mt.name }}</b><br><span class="small">from {{ mt.from }}. {{ mt.note }}</span></td>
+    <td class="r">{% if mt.full %}{{ mt.full|chf(2) }}{% else %}–{% endif %}</td>
+    <td class="r">{% if mt.hf is number %}{{ mt.hf|chf(2) }}{% else %}{{ mt.hf }}{% endif %}</td>
+    <td class="r">{% if mt.stp == 0 %}<span class="pill g">Free</span>{% else %}{{ mt.stp|chf(2) }}{% if mt.approx_stp is defined %} ≈{% endif %}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{{ m.src('Return fares, adult, 2026 price pages: Jungfrau Railways / SwissASAP (Jungfraujoch), MySwissAlps (Schilthorn, tables headed 2027), Engelberg-Titlis, Pilatus, MySwitzerland (STP free mountains). ≈ = estimated.') }}
+
+<h3>Which two to choose</h3>
+<table class="d">
+  <tr><th>If you want...</th><th>Choose</th></tr>
+  <tr><td>Snow and ice guaranteed, even in summer; the "Top of Europe" photo</td><td><b>Jungfraujoch</b> (3,454 m)</td></tr>
+  <tr><td>Snow, a glacier, a suspension bridge, at half the Jungfraujoch price</td><td><b>Titlis</b> (3,020 m)</td></tr>
+  <tr><td>The famous Bond-film summit with a 360° restaurant view</td><td><b>Schilthorn</b> (2,970 m)</td></tr>
+  <tr><td>A full day out with a boat, the world's steepest cogwheel and a cable car</td><td><b>Pilatus Golden Round Trip</b> (May-Oct)</td></tr>
+  <tr><td>Gentle views for elders, lake panorama, free with the Travel Pass</td><td><b>Rigi</b></td></tr>
+</table>
+
+<h3>The Jungfraujoch playbook</h3>
+<ol>
+  <li><b>Check the summit webcam at 7 am</b> on jungfrau.ch. If the top is in cloud, swap with your valley day. A fogged-in summit is the most expensive disappointment in Switzerland.</li>
+  <li><b>Go on the first trains.</b> Mornings are clearer and less crowded. Look for the Good Morning Ticket discount on the first trains (May to October; check jungfrau.ch for the current percentage).</li>
+  <li><b>Book the seat reservation</b> ({{ jungfrau.reservation|chf }}, compulsory 1 May to 31 Oct). Without it you may not board the train you want.</li>
+  <li><b>Go up one way, come down the other.</b> Up via Grindelwald Terminal and the Eiger Express, down via Kleine Scheidegg, Wengen and Lauterbrunnen. Same price, twice the views. Use "plan individual itinerary" when booking.</li>
+  <li><b>Cheapest start point:</b> Grindelwald Terminal, from {{ jungfrau.grindelwald_from|chf(2) }}, if you are staying in Grindelwald.</li>
+  <li><b>Food at the top:</b> the self-service <b>Restaurant Bollywood</b> on the Jungfraujoch serves Indian food (curries and tandoori). Carry snacks anyway.</li>
+  <li><b>Pick up the free souvenir "passport"</b> booklet at regional ticket counters or the summit.</li>
+</ol>
+{{ m.src('Jungfrau Railways (prices, Good Morning Ticket, Restaurant Bollywood); Switzerlanding, Jungfraujoch mistakes.') }}
+
+{% call m.callout('warn', 'Altitude: 3,454 metres is serious') %}
+<p class="small">At this height there is about a third less oxygen. Headache, breathlessness and dizziness are common, especially for elders and anyone with heart or lung conditions. <b>Walk slowly, drink water, skip heavy meals and alcohol before going up</b>, and come down if symptoms get worse. If anyone in your group has a heart or lung condition, ask their doctor before booking; Titlis (3,020 m) and Rigi (1,798 m) are gentler options. Take sunglasses and SPF 50: snow glare burns fast.</p>
+{% endcall %}
+
+{# ============================ CH 8 STAY ============================ #}
+{{ m.chapter('08', 'Where to stay', 'Stay in two bases, book refundable, and pick hotels that give a guest card. A kitchen turns Switzerland from expensive to easy for vegetarians.', 'Budget double room: CHF 100-180 a night', 'stay') }}
+
+<table class="d">
+  <tr><th>Type</th><th class="r">Per night</th></tr>
+  <tr><td>Hostel dorm bed (per person)</td><td class="r">CHF 35-65</td></tr>
+  <tr><td>Budget hotel or guesthouse, double room</td><td class="r">CHF 100-180</td></tr>
+  <tr><td>Mid-range 3-star, double room</td><td class="r">CHF 180-280</td></tr>
+  <tr><td>Tourist tax (per person, often not in the online price)</td><td class="r">CHF 2-6</td></tr>
+</table>
+{{ m.src('Tour Switzerland, "Switzerland travel budget" (updated 25 Nov 2026).') }}
+
+<h3>Best value bases</h3>
+<ul>
+  <li><b>Interlaken region:</b> Interlaken itself, or Unterseen and Matten next door (same buses, often cheaper). Lauterbrunnen and Grindelwald are prettier and closer to the mountains, but pricier.</li>
+  <li><b>Lucerne:</b> the old town is costly. Look near the station or in Kriens and Emmenbrücke, 10 minutes away by bus or train.</li>
+  <li><b>Zurich:</b> one night near the main station (Zürich HB) or near the airport for an early flight.</li>
+</ul>
+
+{% call m.callout('save', 'Ask for the guest card at check-in') %}
+<p class="small">The tourist tax you pay buys a <b>guest card</b> in many regions. With one night or more you get <b>free local public transport</b> in Interlaken, Bern, Basel, Lausanne, Montreux, Ticino, Neuchâtel and more, plus mountain discounts in the Lucerne region. Many travellers never ask for it.</p>
+{% endcall %}
+{{ m.src('MySwitzerland, guest cards and tickets; Interlaken Tourism guest card page.') }}
+
+<h3>Booking rules</h3>
+<ul class="chk">
+  <li><b>Book free-cancellation rates</b> until your visa is approved. Pay-now "non-refundable" savings aren't worth the visa risk.</li>
+  <li><b>Choose a room with a kitchenette</b> (apartments, aparthotels). Cook dal-chawal, poha or pasta for 2-3 meals and save CHF 30+ a day for two.</li>
+  <li><b>Check the bed count</b> for families of 4. Swiss rooms are small; family rooms or apartments beat two doubles.</li>
+  <li><b>Check how far it is from the station</b> on Google Maps. Uphill walks with suitcases hurt.</li>
+  <li><b>Read the tax line</b> before paying. If "city tax" or "Kurtaxe" isn't included, add CHF 2-6 per person per night.</li>
+  <li><b>Pay only inside the booking platform.</b> Never pay a "host" by bank transfer or a link sent in chat.</li>
+</ul>
+
+{# ============================ CH 9 FOOD ============================ #}
+{{ m.chapter('09', 'Veg and Jain food survival kit', 'Switzerland is easier for vegetarians than you fear, once you know where meat, egg and animal rennet hide. This chapter is the difference between eating bread and fries for a week and eating well.', 'Lunch plan alone saves about ' ~ (lunch_chf|inr) ~ ' per person', 'food') }}
+
+<h3>Where non-veg hides in Swiss food</h3>
+<table class="d">
+  <tr><th></th><th>Dish or product</th><th>The hidden catch</th></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Soups</b> (Gemüsesuppe, Gerstensuppe)</td><td>Often made with meat or chicken stock (Fleisch- or Hühnerbouillon). Barley soup usually has meat.</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Rösti</b></td><td>Can be fried in lard or bacon fat; often served with bacon (Speck) or fried egg.</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Älplermagronen</b> (alpine macaroni)</td><td>Usually topped with bacon. Ask "ohne Speck".</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Fondue and raclette</b></td><td>Most traditional Swiss cheese uses animal (calf) rennet. Fondue also contains white wine and kirsch.</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Zopf</b> (Sunday plait bread)</td><td>Brushed with egg. Pasta is often egg pasta (Eierteigwaren); Spätzli contain egg.</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Desserts and yoghurts</b></td><td>Gelatine in mousse, panna cotta, some yoghurts and most gummies. Red sweets may use carmine (E120, from insects).</td></tr>
+  <tr><td><span class="nonveg"></span></td><td><b>Creamy dressings, sauces</b></td><td>Mayonnaise-based dressings contain egg; some sauces use meat stock or wine.</td></tr>
+  <tr><td><span class="veg"></span></td><td><b>Usually safe</b></td><td>Birchermüesli, plain bread, fruit, rösti made in butter (ask), Swiss chocolate bars, salads with vinaigrette, pizza margherita (cheese rennet aside), Indian and Thai vegetarian dishes.</td></tr>
+</table>
+{{ m.src('Swissveg (rennet and vegetarian labels); Migros community answers on rennet labelling.') }}
+
+{% call m.callout('note', 'The cheese question') %}
+<p class="small">Rennet does not have to be declared on Swiss labels, and traditional hard cheeses (Gruyère, Emmentaler and many more) are usually made with calf rennet. If you avoid animal rennet: look for the <b>V-Label</b> (European Vegetarian Union) or the words <b>"mikrobielles Lab"</b> (microbial rennet). "Tierisches Lab" means animal rennet. When in doubt, ask, or choose dishes without cheese.</p>
+{% endcall %}
+
+<h3>Read a Swiss label in 10 seconds</h3>
+<table class="d">
+  <tr><th>German on the pack</th><th>Means</th><th></th></tr>
+  <tr><td>vegetarisch · vegan · Vegi</td><td>vegetarian · vegan · veg (menus)</td><td><span class="veg"></span></td></tr>
+  <tr><td>mikrobielles Lab</td><td>microbial rennet</td><td><span class="veg"></span></td></tr>
+  <tr><td>Fleisch · Rind · Schwein · Huhn / Poulet</td><td>meat · beef · pork · chicken</td><td><span class="nonveg"></span></td></tr>
+  <tr><td>Fisch · Sardellen · Thon</td><td>fish · anchovies · tuna</td><td><span class="nonveg"></span></td></tr>
+  <tr><td>Speck · Schinken · Wurst · Schmalz</td><td>bacon · ham · sausage · lard</td><td><span class="nonveg"></span></td></tr>
+  <tr><td>Bouillon · Brühe · Fond</td><td>stock (ask: meat or vegetable?)</td><td><span class="nonveg"></span></td></tr>
+  <tr><td>Gelatine · E441 · tierisches Lab · E120</td><td>gelatine · animal rennet · carmine</td><td><span class="nonveg"></span></td></tr>
+  <tr><td>Ei · Eier · Eiweiss · Vollei</td><td>egg · eggs · egg white · whole egg</td><td><span class="pill a">egg</span></td></tr>
+  <tr><td>Zwiebeln · Knoblauch · Kartoffeln</td><td>onion · garlic · potato (Jain check)</td><td><span class="pill a">Jain</span></td></tr>
+</table>
+<p class="small">French-speaking areas (Geneva, Montreux): viande (meat), porc, poulet, poisson, œuf (egg), gélatine, bouillon, lardons (bacon), oignon, ail.</p>
+
+<h3>The supermarket plan (your best friend)</h3>
+<ul>
+  <li><b>Coop and Migros</b> are everywhere. Ready salads, sandwiches and wraps cost CHF 4-9; their in-store self-service restaurants serve hot meals for CHF 12-18. Look for the V-Label and Migros's plant-based <b>V-Love</b> range.</li>
+  <li><b>Cheapest:</b> Denner, Aldi and Lidl. Great for fruit, yoghurt, bread, chips, chocolate and juice.</li>
+  <li><b>Evening markdowns:</b> fresh items often get 25-50% stickers in the last hours before closing.</li>
+  <li><b>Sundays:</b> most shops close. Station and airport shops (Coop Pronto, Migrolino, Avec) stay open. Shop on Saturday.</li>
+  <li>Restaurant mains cost CHF 15-25 (budget: pizza, Asian) and CHF 25-45 (mid-range). Coffee CHF 4-7.</li>
+</ul>
+{{ m.src('Tour Switzerland budget guide (Nov 2026); MySwitzerland business hours.') }}
+
+<h3>Named places that work for vegetarians and Jains</h3>
+<table class="d">
+  <tr><th>Place</th><th>Why go</th></tr>
+  <tr><td><b>Hiltl</b>, Sihlstrasse 28, Zurich</td><td>The world's oldest vegetarian restaurant (since 1898). Buffet by weight CHF 5.90 per 100 g; Indian thali on the menu. Ask staff about onion and garlic: the menu marks both.</td></tr>
+  <tr><td><b>tibits</b>, several cities</td><td>Vegetarian and vegan buffet by weight, created with the Hiltl family. Branches in Zurich, Bern, Lucerne, Basel and Winterthur; check tibits.ch for addresses.</td></tr>
+  <tr><td><b>Krishna Tempel</b>, Bergstrasse 54, Zurich</td><td>Sunday feast from 3 pm: large vegetarian buffet. ISKCON kitchens traditionally cook without onion and garlic; confirm when you visit.</td></tr>
+  <tr><td><b>Kanchi Indian Restaurant</b>, Zürichstrasse 4 (Löwenplatz), Lucerne</td><td>Separate Jain menu; vegetarian-friendly; lunch buffet.</td></tr>
+  <tr><td><b>Mirch Masala</b>, Löwengraben 8, Lucerne</td><td>Budget Indian, lunch buffet; reported cash only.</td></tr>
+  <tr><td><b>Dosa House</b>, Maihofstrasse 42, Lucerne</td><td>South Indian, mostly vegetarian.</td></tr>
+  <tr><td><b>Indian Pure Vegetarian Chotivala</b>, Centralstrasse 29, Interlaken</td><td>Pure-veg Indian; a reviewer reports Jain food. Phone +41 76 616 24 44.</td></tr>
+  <tr><td><b>Taj Palace</b> and <b>India Village</b>, Interlaken</td><td>Popular Indian restaurants (4.6 and 4.7 on Tripadvisor); Taj Palace adapts dishes for Jain diners.</td></tr>
+  <tr><td><b>Restaurant Bollywood</b>, Jungfraujoch</td><td>Indian self-service buffet at 3,454 m.</td></tr>
+</table>
+{{ m.src('Hiltl menu (May 2026); HappyCow; Krishna Tempel Zürich; My Europe Days (Lucerne Indian restaurants); Pickyourtrail (Jain food in Switzerland); Tripadvisor Interlaken Indian restaurants (Oct 2026); Jungfrau Railways.') }}
+{% call m.callout('warn', 'Restaurants change. Check before you walk.') %}
+<p class="small">Open Google Maps, search the name, and check "open now" and reviews from the last 3 months before you go. Hours shorten in winter, and some places close on Sundays or Mondays.</p>
+{% endcall %}
+
+<h3>Jain travellers: what to say and what to skip</h3>
+<ul>
+  <li>Say clearly: <b>"no onion, no garlic, no potatoes or other root vegetables"</b> (phrases on the next pages). Indian restaurants in Zurich, Lucerne and Interlaken are used to this request.</li>
+  <li>Skip rösti, raclette (served with potatoes) and most soups. Safe bets: rice, plain pasta with tomato sauce made to order, fruit, salads, bread, khichdi-style dishes at Indian restaurants made to order.</li>
+  <li>Carry dairy-free dry snacks from India: khakhra, oil-made thepla (no curd or ghee), chivda, roasted chana, dry masalas. <b>Never pack ghee, paneer or milk sweets</b>: see Chapter 16.</li>
+  <li>Eating before sunset? Swiss summer sunsets are late (around 9 pm in June), so plan the main meal at lunch.</li>
+</ul>
+
+<h3>Phrases that protect your plate (German: Zurich, Lucerne, Interlaken)</h3>
+{{ m.phrase('Ich esse vegetarisch. Kein Fleisch, kein Fisch.', 'ish ESS-uh veh-geh-TAH-rish. kyne flysh, kyne fish', 'I eat vegetarian. No meat, no fish.') }}
+{{ m.phrase('Auch keine Eier, bitte.', 'owkh KY-nuh EYE-er, BIT-uh', 'Also no eggs, please.') }}
+{{ m.phrase('Ist das mit Fleischbrühe oder Hühnerbrühe gekocht?', 'ist das mit FLYSH-brew-uh OH-der HUE-ner-brew-uh guh-KOKHT', 'Is this cooked with meat or chicken stock?') }}
+{{ m.phrase('Ist Gelatine drin?', 'ist zheh-lah-TEE-nuh drin', 'Does it contain gelatine?') }}
+{{ m.phrase('Ohne Speck und ohne Schinken, bitte.', 'OH-nuh shpek oont OH-nuh SHINK-en', 'Without bacon and without ham, please.') }}
+{{ m.phrase('Ohne Zwiebeln und ohne Knoblauch, bitte.', 'OH-nuh TSVEE-beln oont OH-nuh KNOHB-lowkh', 'Without onion and garlic, please.') }}
+{{ m.phrase('Keine Kartoffeln, Karotten oder anderes Wurzelgemüse.', 'KY-nuh kar-TOFF-eln, ka-ROT-en OH-der AN-der-es VOOR-tsel-geh-mue-zuh', 'No potatoes, carrots or other root vegetables.') }}
+{{ m.phrase('Ist der Käse mit tierischem Lab gemacht?', 'ist dare KAY-zuh mit TEE-rish-em lahp guh-MAKHT', 'Is the cheese made with animal rennet?') }}
+{{ m.phrase('Ein Glas Leitungswasser, bitte.', 'ine glahs LYE-toongs-vass-er, BIT-uh', 'A glass of tap water, please.') }}
+{{ m.phrase('Grüezi · Merci vielmal · Die Rechnung, bitte.', 'GREW-tsee · MER-see FEEL-mahl · dee RESH-noong', 'Hello · Thank you very much · The bill, please.') }}
+<h4>French (Geneva, Lausanne, Montreux)</h4>
+{{ m.phrase('Je suis végétarien (végétarienne). Sans viande, sans poisson, sans œufs.', 'zhuh swee vay-zhay-tar-YAN (vay-zhay-tar-YEN). sahn vee-AHND, sahn pwah-SOHN, sahn zuh', 'I am vegetarian. No meat, no fish, no eggs.') }}
+{{ m.phrase('C\'est préparé avec un bouillon de viande ?', 'say pray-pa-RAY a-VEK uhn boo-YOHN duh vee-AHND', 'Is it made with meat stock?') }}
+{{ m.phrase('Sans oignon ni ail, s\'il vous plaît.', 'sahn zon-YOHN nee eye, seel voo PLAY', 'Without onion or garlic, please.') }}
+{{ m.phrase('Une carafe d\'eau, s\'il vous plaît.', 'oon ka-RAF doh, seel voo PLAY', 'A jug of tap water, please.') }}
+
+{# ---- full-page show cards ---- #}
+<div class="showcard">
+  <div class="lang">Show this to the waiter · German</div>
+  <h2>Vegetarisch, bitte</h2>
+  <div class="big">Guten Tag! Ich esse <u>streng vegetarisch</u>.<br><br>
+  Bitte <b>kein Fleisch, kein Fisch, keine Meeresfrüchte</b>,<br>
+  <b>keine Fleisch- oder Hühnerbrühe</b>, kein Speck, kein Schinken,<br>
+  <b>keine Gelatine</b> und <b>keine Eier</b>.<br><br>
+  Was können Sie mir empfehlen? Vielen Dank!</div>
+  <p class="small">English: Hello! I eat strictly vegetarian. Please no meat, fish or seafood, no meat or chicken stock, no bacon or ham, no gelatine and no eggs. What can you recommend? Thank you very much!</p>
+  <div class="co tip" style="margin-top:22px"><div class="t">Jain add-on (read out or point)</div>
+  <p style="font-size:17px;font-weight:650">Zusätzlich: <b>keine Zwiebeln, kein Knoblauch, keine Kartoffeln, keine Karotten</b> und kein anderes Wurzelgemüse.</p>
+  <p class="small">Also: no onion, no garlic, no potatoes, no carrots and no other root vegetables.</p></div>
+</div>
+<div class="showcard">
+  <div class="lang">Show this to the waiter · French</div>
+  <h2>Végétarien, s'il vous plaît</h2>
+  <div class="big">Bonjour ! Je suis <u>strictement végétarien</u>.<br><br>
+  S'il vous plaît : <b>pas de viande, pas de poisson, pas de fruits de mer</b>,<br>
+  <b>pas de bouillon de viande ou de poulet</b>, pas de lardons, pas de jambon,<br>
+  <b>pas de gélatine</b> et <b>pas d'œufs</b>.<br><br>
+  Que me conseillez-vous ? Merci beaucoup !</div>
+  <p class="small">English: Hello! I am strictly vegetarian. Please no meat, fish or seafood, no meat or chicken stock, no bacon or ham, no gelatine and no eggs. What do you recommend? Thank you very much!</p>
+  <div class="co tip" style="margin-top:22px"><div class="t">Jain add-on (read out or point)</div>
+  <p style="font-size:17px;font-weight:650">En plus : <b>pas d'oignon, pas d'ail, pas de pommes de terre, pas de carottes</b> ni autres légumes racines.</p>
+  <p class="small">Also: no onion, no garlic, no potatoes, no carrots and no other root vegetables.</p></div>
+</div>
+
+{# ============================ CH 10 FREE ============================ #}
+{{ m.chapter('10', 'Switzerland for ₹0', 'Some of the best things in Switzerland cost nothing: waterfalls, old towns, lake promenades and viewpoints. Fill your evenings and valley days with these.', 'Plus: fountain water instead of bottles saves about ' ~ (water_chf|inr), 'free') }}
+
+<table class="d">
+  <tr><th>Where</th><th>Free things worth your time</th></tr>
+  <tr><td><b>Lucerne</b></td><td>Chapel Bridge (go before 8:30 am or after 6 pm), Lion Monument, the Musegg Wall towers (climb free, April to early November), Hofkirche, the lake promenade facing Pilatus and Rigi.</td></tr>
+  <tr><td><b>Interlaken and Lauterbrunnen</b></td><td>Lauterbrunnen valley walk and Staubbach Falls (about 300 m high, free), the Höhematte meadow with paragliders landing, Lake Brienz and Lake Thun shores.</td></tr>
+  <tr><td><b>Bern</b></td><td>Bear Park (bears most active morning and late afternoon), Rosengarten panorama, the Zytglogge clock show from outside, the Münster nave, free Federal Palace tours when parliament is not sitting.</td></tr>
+  <tr><td><b>Zurich</b></td><td>Lindenhof viewpoint (open 24 hours), Old Town lanes, the lakeside, Kunsthaus permanent collection free on Wednesdays, Museum Rietberg free on the first Saturday of the month, Flussbad Oberer Letten river swimming.</td></tr>
+  <tr><td><b>Geneva</b></td><td>Jet d'Eau from the jetty, Reformation Wall, Cathédrale Saint-Pierre nave, Palais des Nations park, Musée d'Art et d'Histoire free on the first Sunday.</td></tr>
+  <tr><td><b>Zermatt</b></td><td>Matterhorn views from the end of Bahnhofstrasse and Winkelmatten, the Hinterdorf old chalets, Stellisee lake (needs a lift ticket up, then free walking).</td></tr>
+</table>
+{{ m.src('Tour Switzerland, "Free things to do in every Swiss city" (2026).') }}
+{% call m.callout('save', 'Water is free and excellent') %}
+<p class="small">Swiss tap water is safe, and the public fountains in towns are drinking water unless marked "Kein Trinkwasser" / "Eau non potable". Carry one bottle each and refill everywhere. In restaurants, ask for "Leitungswasser"; a few restaurants charge a small fee for it, most don't.</p>
+{% endcall %}
+{% call m.callout('tip', 'Museums: when the Travel Pass pays off') %}
+<p class="small">The Swiss Travel Pass includes free entry to 500+ museums. If your trip is museum-heavy (Zurich, Bern, Basel, Geneva), count museum fees into the Chapter 6 math: they can tip the balance toward the pass.</p>
+{% endcall %}
+
+{# ============================ CH 11 ITINERARY ============================ #}
+{{ m.chapter('11', '7-day plan with daily costs', 'A tested route for first-timers: two bases, three big mountain days, one free valley day. Costs are per adult with the Swiss Half Fare Card, summer prices.', 'Transport total: ' ~ (hf_total|chf(2)) ~ ' (' ~ (hf_total|inr) ~ ') including the card', 'itinerary') }}
+
+<div class="day"><div class="dn">DAY<b>1</b></div><div class="body"><h4>Land in Zurich, train to Lucerne</h4>
+<p class="small">Train from under the airport terminal (about 1 hour). Check in, then walk the old town: Chapel Bridge, Lion Monument, Musegg Wall, lake promenade (all free). Dinner: Kanchi (Jain menu) or Dosa House.</p>
+<div class="cost">Transport: CHF 16 · Sights: free</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>2</b></div><div class="body"><h4>Titlis: glacier and Cliff Walk</h4>
+<p class="small">Train Lucerne-Engelberg (43 min), cable cars to Titlis. Leave by 8 am to beat tour groups. Pack lunch from Coop. Evening: rest; tomorrow is a long day.</p>
+<div class="cost">Transport + mountain: CHF 70 (≈)</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>3</b></div><div class="body"><h4>Pilatus Golden Round Trip, then to Interlaken</h4>
+<p class="small">Boat to Alpnachstad, world's steepest cogwheel up, cable car down to Kriens, bus back (May to October). Afternoon Luzern-Interlaken Express (1 h 50, one of Switzerland's prettiest lines). Winter: swap Pilatus for Rigi or a lake cruise.</p>
+<div class="cost">Transport + mountain: CHF 76.90</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>4</b></div><div class="body"><h4>Jungfraujoch: Top of Europe</h4>
+<p class="small">7 am: check the summit webcam. Clear? Go on the first trains: up via Grindelwald and the Eiger Express, down via Kleine Scheidegg and Wengen. Cloudy? Swap with day 5.</p>
+<div class="cost">Transport + mountain: CHF 145.60 incl. seat reservation</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>5</b></div><div class="body"><h4>Lauterbrunnen valley (the free day)</h4>
+<p class="small">Train to Lauterbrunnen, walk to Staubbach Falls and along the valley floor. Optional: cable car to Mürren and Schilthorn (+ CHF 57.50 from Stechelberg with Half Fare). Evening by Lake Brienz.</p>
+<div class="cost">Transport: CHF 7.80 (≈) · Sights: free</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>6</b></div><div class="body"><h4>Bern, then Zurich</h4>
+<p class="small">Break the journey in Bern (on the way, no extra fare): old town arcades, Bear Park, Rosengarten, Zytglogge. Evening train to Zurich. Dinner at Hiltl.</p>
+<div class="cost">Transport: CHF 36.50 · Sights: free</div></div></div>
+
+<div class="day"><div class="dn">DAY<b>7</b></div><div class="body"><h4>Zurich old town, fly home</h4>
+<p class="small">Lindenhof viewpoint, lakeside, last chocolate shopping (keep receipts over CHF 300 for VAT refund, and get the form stamped before check-in). Train to the airport.</p>
+<div class="cost">Transport: CHF 3.50 (≈)</div></div></div>
+
+{% call m.callout('tip', 'Two ways to change this plan') %}
+<p class="small"><b>Add Zermatt and Geneva (9-10 days):</b> re-run the Chapter 6 break-even test, the Travel Pass or a Saver Day Pass may win on long transfer days. <b>Travelling with elders:</b> swap Pilatus for Rigi (gentler, free with the Travel Pass) and keep one rest morning after Jungfraujoch.</p>
+{% endcall %}
+
+{# ============================ CH 12 BUDGET ============================ #}
+{{ m.chapter('12', 'The full budget', 'What the whole trip costs one person, from visa to the last train, done the smart way versus the way most first trips go.', 'Smart: about ₹' ~ ((smart_total_inr/100000)|round(2)) ~ ' lakh · Typical: about ₹' ~ ((typical_total_inr/100000)|round(2)) ~ ' lakh', 'budget') }}
+
+<table class="d">
+  <tr><th>Per adult, 7 days</th><th class="r">Smart (this guide)</th><th class="r">Typical first trip</th></tr>
+  <tr><td>Return flight, economy</td><td class="r">{{ flights.smart_inr|rupees }}</td><td class="r">{{ flights.typical_inr|rupees }}</td></tr>
+  <tr><td>Visa + VFS (+ add-ons, agent)</td><td class="r">{{ visa_inr|rupees }}</td><td class="r">{{ (visa_inr + visa.combo_inr + 5000)|rupees }}</td></tr>
+  <tr><td>Travel insurance</td><td class="r">{{ visa.insurance_inr|rupees }}</td><td class="r">{{ visa.insurance_inr|rupees }}</td></tr>
+  <tr><td>Mobile data</td><td class="r">{{ esim_inr|rupees }}</td><td class="r">{{ roaming_pack_inr|rupees }}</td></tr>
+  <tr><td>Trains + mountains</td><td class="r">{{ hf_total|inr }}</td><td class="r">{{ stp_total|inr }}</td></tr>
+  <tr><td>Hotels, 6 nights, sharing (+ tax)</td><td class="r">{{ stay_pp|inr }}</td><td class="r">{{ (stay.nights * (100 + stay.tourist_tax_pp_night))|inr }}</td></tr>
+  <tr><td>Food</td><td class="r">{{ food_smart|inr }}</td><td class="r">{{ food_typical|inr }}</td></tr>
+  <tr><td>Water, extras, souvenirs</td><td class="r">{{ extras_chf|inr }}</td><td class="r">{{ (100 + water_chf)|inr }}</td></tr>
+  <tr><td>Card markup (4.13%)</td><td class="r">₹0</td><td class="r">{{ (typical_chf * rate * fx_cost)|rupees }}</td></tr>
+  <tr class="tot"><td>Total per person</td><td class="r" style="color:var(--green)">{{ smart_total_inr|rupees }}</td><td class="r" style="color:var(--red)">{{ typical_total_inr|rupees }}</td></tr>
+</table>
+<p class="src">Assumptions. Smart: flight booked 2-4 months ahead; budget double room CHF {{ stay.room_per_night }} shared; CHF {{ food.smart_per_day }}/day food (supermarket breakfast and lunch, Indian buffet or cooked dinner). Typical: late flight booking, visa agent fee ₹5,000, the 6-day Travel Pass, CHF 100 per person per night, CHF {{ food.typical_per_day }}/day restaurants, bottled water, roaming pack, regular card. The "typical" column mixes avoidable mistakes with comfort choices; the Savings Scoreboard counts only the mistakes.</p>
+
+{% call m.callout('note', 'Family of 4: five charges to plan for') %}
+<p class="small">Tourist tax (4 people x 6 nights x CHF 3 = CHF 72), Jungfraujoch seat reservations (CHF 40), bottled water if you don't refill (about CHF 168 a week), a regular card's 4.13% on about CHF 4,000 of spending (CHF 165), and four Indian roaming packs ({{ (4*roaming_pack_inr)|rupees }}). Together that's about {{ (280*rate + 0.0413*4000*rate + 4*roaming_pack_inr)|rupees }}, most of it avoidable.</p>
+{% endcall %}
+
+{# ============================ CH 13 SCAMS ============================ #}
+{{ m.chapter('13', 'Scams, traps and fines', 'Switzerland is one of the safest countries in the world, and Indian tourists still lose money there every summer. Almost all of it is avoidable.', '15 traps, each with its fix', 'scams') }}
+
+{{ m.scam('Bag and passport theft on trains and at stations', 'High', 'India\'s embassy in Bern has warned of a significant increase in thefts from Indian tourists in summer, mainly cash and valuables, sometimes passports. Risk spots: airport trains, luggage racks by the doors, busy platforms, crowded viewpoints.', 'Keep passport and cards in a zipped inner pocket or neck pouch. Keep bags in sight; lock zips; never leave a bag on a seat while you photograph the view.') }}
+{{ m.scam('Riding without a valid ticket', 'High', 'Fines are CHF 90 to 160 depending on prior offences, plus the fare. "I didn\'t know" and "I\'m a tourist" are not accepted. Repeat offences can lead to criminal charges.', 'Buy before boarding in the SBB app. Half Fare holders: the ticket must be a half-fare ticket and you must carry the card and passport.') }}
+{{ m.scam('"Pay in INR?" at card machines and ATMs', 'High', 'Dynamic Currency Conversion: a worse rate of 3-7%, offered as a "convenience".', 'Always choose CHF. Decline conversion at ATMs.') }}
+{{ m.scam('Fake or reseller ticket websites', 'Medium', 'Sites that look official sell Jungfraujoch, Titlis or train passes at a markup, or not at all.', 'Buy from sbb.ch, jungfrau.ch, titlis.ch, pilatus.ch or MySwitzerland links. Check the web address before paying.') }}
+{{ m.scam('"Guaranteed visa slot" sellers', 'High', 'Agents charging thousands for VFS appointments that are free to book. Some take money and vanish.', 'Book only on the official VFS Global site. No one can guarantee a slot.') }}
+{{ m.scam('Fake apartment listings and "host" payment links', 'Medium', 'Too-cheap apartments, or messages asking you to pay outside the platform.', 'Book only through major platforms and pay only inside them. Never send money by transfer or a chat link.') }}
+{{ m.scam('Tour-group "shopping stops"', 'Medium', 'Group tours often stop at big watch and souvenir shops that pay the guide or operator a commission. Prices aren\'t always bad, but you are steered.', 'Compare the same model online. Spending CHF 300+? Ask for the tax-free form.') }}
+{{ m.scam('Roaming bill shock', 'Medium', 'Data roaming left on with no pack, or a "Europe" eSIM that excludes Switzerland.', 'Install a Switzerland eSIM; keep Indian data roaming off.') }}
+{{ m.scam('Hidden hotel tax and extras', 'Low', 'Tourist tax (CHF 2-6 per person per night) often isn\'t in the online price.', 'Check the tax line before paying; ask for the guest card it pays for.') }}
+{{ m.scam('Airport taxis and ride-hail surges', 'Low', 'A taxi from Zurich Airport to the city costs many times the train fare.', 'Take the train from under the terminal: 10-12 minutes to Zurich HB.') }}
+{{ m.scam('Poor-rate currency exchange', 'Low', 'Airport kiosks and tourist-street exchanges give weak rates and fees.', 'Use a zero-markup card; withdraw small amounts from bank ATMs.') }}
+{{ m.scam('Fake "police" asking for your wallet', 'Low', 'Rare, but reported across Europe: someone in plain clothes asks to "check" your cash or cards.', 'Real Swiss police don\'t inspect your money. Ask for ID, offer to go to a police station, call 117.') }}
+{{ m.scam('Speeding and parking fines (car rentals)', 'Medium', 'Swiss speeding fines are steep and cameras are everywhere; parking rules are strict.', 'Use trains. If you drive: stick to limits, buy the motorway vignette, pay for parking.') }}
+{{ m.scam('Foggy-summit regret', 'Medium', 'Paying CHF 200+ for a mountain that is inside a cloud all day.', 'Check webcams at 7 am; keep a flexible day in the plan.') }}
+{{ m.scam('Dairy confiscated at customs', 'Medium', 'Ghee, paneer and other dairy or meat products from India are banned for travellers from non-EU countries.', 'Pack only dairy-free dry snacks. See Chapter 16.') }}
+{{ m.src('Embassy of India, Berne, advisory for tourists; IamExpat (fare-dodging fines, 2025 data); Swiss FSVO food import rules; Moneyland and Culture Trip scam guides; Wego (visa slot scams).') }}
+
+{# ============================ CH 14 SAFETY ============================ #}
+{{ m.chapter('14', 'Safety and emergencies', 'Save these numbers now. You probably won\'t need them; if you do, you\'ll need them fast.', 'Screenshot this page', 'safety') }}
+
+<table class="d">
+  <tr><th>Who</th><th class="r">Number</th></tr>
+  <tr><td>All emergencies (works on any phone)</td><td class="r"><b>112</b></td></tr>
+  <tr><td>Police</td><td class="r"><b>117</b></td></tr>
+  <tr><td>Ambulance</td><td class="r"><b>144</b></td></tr>
+  <tr><td>Fire</td><td class="r"><b>118</b></td></tr>
+  <tr><td>Rega air rescue (mountains)</td><td class="r"><b>1414</b></td></tr>
+  <tr><td><b>Embassy of India, Bern</b>: emergency number</td><td class="r"><b>+41 76 699 62 24</b></td></tr>
+</table>
+<div class="kv">
+  <div>Embassy address</div><div>Kirchenfeldstrasse 28, CH-3005 Bern</div>
+  <div>Consular email</div><div>cons1.berne@mea.gov.in</div>
+</div>
+{{ m.src('Embassy of India, Berne, advisory for tourists (emergency contact for stolen travel documents).') }}
+
+{% call m.callout('warn', 'If your passport is lost or stolen') %}
+<ol class="small">
+  <li><b>Report it to the police</b> (117 or the nearest station) and get a written police report.</li>
+  <li><b>Contact the Embassy of India in Bern</b> (number above). They issue an Emergency Certificate to fly home, or a new passport.</li>
+  <li>Keep ready: the police report, a photocopy or scan of your passport and visa, passport photos, and your flight ticket. The embassy will confirm the exact list.</li>
+  <li>Tell your airline and hotel. Cancel and replace stolen cards from the bank app.</li>
+</ol>
+{% endcall %}
+
+<h3>Before you fly</h3>
+<ul class="chk">
+  <li>Scan passport, visa, insurance, tickets and hotel bookings. Save them offline on your phone <b>and</b> email them to yourself.</li>
+  <li>Keep a printed copy of passport and visa pages separate from the passport.</li>
+  <li>Share your itinerary and hotel list with family in India.</li>
+  <li>Check your insurance covers medical (min €30,000), <b>mountain and helicopter rescue</b>, any activities you plan (sledding, paragliding), baggage and delays.</li>
+  <li>Carry medicines in original packs with a prescription. Swiss pharmacies are called "Apotheke" / "Pharmacie".</li>
+</ul>
+{% call m.callout('tip', 'Mountain weather turns fast') %}
+<p class="small">Check MeteoSwiss before any mountain day, start early, stay on marked paths, and turn back if the weather closes in. Swiss medical care is excellent but very expensive without insurance.</p>
+{% endcall %}
+
+{# ============================ CH 15 RULES ============================ #}
+{{ m.chapter('15', 'Swiss rules and manners', 'Switzerland runs on small rules. Most break no law, but getting them wrong draws stares, and a few can cost a fine.', 'Look like a regular, not a first-timer', 'rules') }}
+<table class="d">
+  <tr><th>Situation</th><th>Do this</th></tr>
+  <tr><td>Entering a shop, lift, cable car</td><td>Greet: "Grüezi" (German areas) or "Bonjour" (French). Not greeting is mildly rude.</td></tr>
+  <tr><td>Trains</td><td>Quiet zones (crossed-out phone sign): no calls. Let people exit first. Bags in racks, feet off seats. No strong-smelling food in closed carriages.</td></tr>
+  <tr><td>Night and Sunday</td><td>Quiet hours 10 pm to 7 am: no loud talk in hotel corridors, no music. Sundays are quiet days; most shops shut.</td></tr>
+  <tr><td>Rubbish</td><td>Sort recycling (PET bottles, glass, paper). Wrong sorting can be fined in many cantons. Never litter on trails.</td></tr>
+  <tr><td>Punctuality</td><td>Trains leave to the minute; tours wait about 5 minutes; restaurants may give away a table after 15 minutes.</td></tr>
+  <tr><td>Tipping</td><td>Service is included. Round up, or leave 5-10% for great service in nicer places.</td></tr>
+  <tr><td>Escalators and paths</td><td>Stand right, walk left. Uphill hikers have right of way.</td></tr>
+  <tr><td>Photos</td><td>Ask before photographing people up close. Don't fly drones near airports, crowds or in towns without checking local rules.</td></tr>
+</table>
+{{ m.src('Tour Switzerland, Swiss etiquette guide; MySwitzerland, tipping and business hours.') }}
+
+{# ============================ CH 16 PACKING ============================ #}
+{{ m.chapter('16', 'Packing: carry this, never that', 'Pack for four seasons in one day, and leave the dairy at home.', 'Avoid confiscation, cold and overspending', 'packing') }}
+{% call m.callout('warn', 'Banned at Swiss customs for travellers from India') %}
+<p class="small">Switzerland's food safety office (FSVO) bans travellers from non-EU countries from bringing in <b>meat, milk and dairy products, and animal fats</b>, with only narrow exceptions (such as unopened baby formula, up to 2 kg). That means <b>ghee, paneer, butter, khoa and milk-based ready meals</b>. Bread, biscuits, chocolate, confectionery without meat, and packaged soup stocks are allowed. If unsure, leave it out.</p>
+{% endcall %}
+{{ m.src('Swiss Federal Food Safety and Veterinary Office (FSVO), foods brought into the country by travellers.') }}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div><h4>Carry</h4><ul class="chk small">
+  <li>Type J adapter (Swiss 3-pin). Indian 2-pin (Type C) plugs fit; Indian 3-pin plugs don't. 230 V, same as India.</li>
+  <li>Layers: thermal, fleece, waterproof jacket, gloves, cap (even in summer for mountains)</li>
+  <li>UV400 sunglasses and SPF 50</li>
+  <li>Comfortable walking shoes with grip</li>
+  <li>Refillable water bottle</li>
+  <li>Small daypack and a padlock</li>
+  <li>CHF 50-100 cash; coins for toilets and lockers</li>
+  <li>Medicines with prescription</li>
+  <li>Dairy-free snacks: khakhra, oil thepla, chivda, chana, masala packets</li>
+  <li>Copies of all documents</li>
+</ul></div>
+<div><h4>Leave at home</h4><ul class="small">
+  <li><b>Ghee, paneer, milk sweets, butter</b> (banned)</li>
+  <li>Meat products of any kind (banned)</li>
+  <li>More than USD 3,000 in foreign cash (RBI limit)</li>
+  <li>A second large suitcase: you'll carry it up stairs and onto trains</li>
+  <li>Expensive jewellery</li>
+</ul></div>
+</div>
+
+{# ============================ CH 17 COUNTDOWN ============================ #}
+{{ m.chapter('17', 'Countdown checklist', 'Every task in the right order, from six months out to the morning of your mountain day.', 'Tick as you go', 'countdown') }}
+<h4>6 to 3 months before</h4>
+<ul class="chk">
+  <li>Fix dates (Chapter 1) and the route (Chapter 11)</li>
+  <li>Book flights (Chapter 3)</li>
+  <li>Book free-cancellation hotels with guest cards and kitchens (Chapter 8)</li>
+  <li>Book the VFS appointment as soon as it opens, 180 days before travel (Chapter 2)</li>
+  <li>Apply for a zero-markup card (Chapter 4)</li>
+</ul>
+<h4>3 months to 3 weeks before</h4>
+<ul class="chk">
+  <li>Buy approved travel insurance; collect bank statements, ITRs, leave letter</li>
+  <li>Submit the visa application; track online (skip paid add-ons)</li>
+  <li>Run the pass test (Chapter 6); buy the Swiss Half Fare Card or Travel Pass online</li>
+  <li>Summer trip: book the Jungfraujoch seat reservation and any Saver Day Pass</li>
+</ul>
+<h4>The last week</h4>
+<ul class="chk">
+  <li>Buy and install the Switzerland eSIM; download SBB Mobile, MeteoSwiss, offline maps, Translate</li>
+  <li>Screenshot Chapter 14; scan documents; share itinerary with family</li>
+  <li>Pack (Chapter 16): no dairy, adapter, layers, sunglasses</li>
+  <li>Withdraw a little CHF or plan to use a bank ATM on arrival</li>
+</ul>
+<h4>In Switzerland</h4>
+<ul class="chk">
+  <li>Ask every hotel for the guest card</li>
+  <li>Buy every ticket before boarding</li>
+  <li>7 am on mountain days: check the webcam</li>
+  <li>Always pay in CHF; keep big receipts for the VAT refund</li>
+  <li>Refill water at fountains; lunch from Coop or Migros</li>
+</ul>
+
+{# ============================ SOURCES ============================ #}
+<section class="pb" id="sources">
+  <h2>Sources</h2>
+  <p class="small">{{ sources|length }} pages were opened and checked for this edition between 6 and 10 December 2026. Prices change: always confirm on the official site before paying. Tap any source to open it.</p>
+  {% for group, items in sources|groupby('group') %}
+  <h4>{{ group }}</h4>
+  <ol class="small" style="margin-bottom:6px">{% for s in items %}<li><a href="{{ s.url }}">{{ s.name }}</a></li>{% endfor %}</ol>
+  {% endfor %}
+  {% call m.callout('note', 'Independent and honest') %}
+  <p class="small">{{ brand.name }} is independent. We are not affiliated with SBB, Swiss Travel System, Switzerland Tourism, any mountain railway, card issuer, eSIM company or restaurant named here, and we earn no commission from them. Figures marked ≈ are estimates. This guide is general travel information, not visa, legal, medical or financial advice. Found a price that changed? Tell us on WhatsApp and we'll update the next edition.</p>
+  {% endcall %}
+</section>
+
+{# ============================ END CARD ============================ #}
+<div class="endcard">
+  <div style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.8;font-weight:600">{{ brand.name }}</div>
+  <h2 style="margin-top:60px">Have a wonderful trip.</h2>
+  <p style="font-size:17px;opacity:.92;line-height:1.45;margin-top:14px">Forward this guide to whoever you're travelling with. Then tell us what you saved: your story helps the next family plan better.</p>
+  <div class="wa">WhatsApp {{ brand.whatsapp }}<br><span style="font-size:14px;font-weight:600">Send the country name for the next guide</span></div>
+  <p style="margin-top:26px;font-size:14px;opacity:.85">Coming next: Japan · Paris · Italy · Dubai · Singapore</p>
+  <p style="position:absolute;bottom:40px;left:42px;right:42px;font-size:11px;opacity:.7">{{ meta.title }} · {{ meta.edition }} · Prices verified {{ meta.verified_on }} · {{ brand.website }}</p>
+</div>
+{% endblock %}

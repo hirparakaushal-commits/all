@@ -1,0 +1,29 @@
+{# Reusable building blocks for every country guide. #}
+
+{% macro chapter(num, title, promise, save=None, id=None) -%}
+<section class="chap" {% if id %}id="{{ id }}"{% endif %}>
+  <div class="num">Chapter {{ num }}</div>
+  <h2>{{ title }}</h2>
+  <p class="promise">{{ promise }}</p>
+  {% if save %}<div class="save">{{ save }}</div>{% endif %}
+</section>
+{%- endmacro %}
+
+{% macro callout(kind, title) -%}
+<div class="co {{ kind }}"><div class="t">{% if kind == 'save' %}₹{% elif kind == 'warn' %}!{% elif kind == 'tip' %}i{% endif %} {{ title }}</div>{{ caller() }}</div>
+{%- endmacro %}
+
+{% macro stat(value, label, cls='') -%}
+<div class="stat {{ cls }}"><div class="v">{{ value }}</div><div class="l">{{ label }}</div></div>
+{%- endmacro %}
+
+{% macro phrase(de, say, en) -%}
+<div class="ph"><div class="de">{{ de }}</div><div class="say">say: {{ say }}</div><div class="en">{{ en }}</div></div>
+{%- endmacro %}
+
+{% macro src(text) -%}<p class="src">Source: {{ text }}</p>{%- endmacro %}
+
+{% macro scam(title, risk, what, fix) -%}
+<div class="scam"><h4><span>{{ title }}</span><span class="pill {{ 'r' if risk=='High' else 'a' if risk=='Medium' else 'g' }}">{{ risk }}</span></h4>
+<p class="small">{{ what }}</p><p class="small fix">Fix: {{ fix }}</p></div>
+{%- endmacro %}
